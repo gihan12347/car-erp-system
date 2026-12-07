@@ -3,6 +3,7 @@ package com.carsale.erp.report;
 import lombok.RequiredArgsConstructor;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -15,6 +16,7 @@ import java.util.Map;
 import lombok.Getter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.UriUtils;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -849,8 +851,8 @@ public class DashboardService {
                 arrivedOn.put(yard.getChassisNo(), yard.getArrivalDate());
             }
         }
-        int comingSoon = 0;
-        int started = 0;
+        List<AttentionVehicle> comingSoon = new ArrayList<AttentionVehicle>();
+        List<AttentionVehicle> started = new ArrayList<AttentionVehicle>();
         for (ReportService.ReportRow row : rows) {
             if (ReportService.SOLD.equals(row.getSection())) {
                 continue;
@@ -859,35 +861,99 @@ public class DashboardService {
                     listedOn.get(row.getChassisNo()),
                     arrivedOn.get(row.getChassisNo())
             );
-            if (days == null) {
+            if (days == null || row.getChassisNo() == null || row.getChassisNo().trim().isEmpty()) {
                 continue;
             }
             if (days > 90) {
-                started++;
+                started.add(attentionVehicle(row, days.intValue()));
             } else if (days > 60) {
-                comingSoon++;
+                comingSoon.add(attentionVehicle(row, days.intValue()));
             }
         }
-        if (started > 0) {
+        sortByDays(started);
+        sortByDays(comingSoon);
+        if (!started.isEmpty()) {
+            int count = started.size();
             actions.add(new ActionItem(
-                    started + (started == 1
+                    count + (count == 1
                             ? " vehicle — taxable period has started"
                             : " vehicles — taxable period has started"),
                     "In stock more than 90 days. The taxable period has started.",
                     "/reports/stock",
-                    "is-due"
+                    "is-due",
+                    started
             ));
         }
-        if (comingSoon > 0) {
+        if (!comingSoon.isEmpty()) {
+            int count = comingSoon.size();
             actions.add(new ActionItem(
-                    comingSoon + (comingSoon == 1
+                    count + (count == 1
                             ? " vehicle — taxable period is coming soon"
                             : " vehicles — taxable period is coming soon"),
                     "In stock more than 60 days. Sell before the taxable period starts.",
                     "/reports/stock",
-                    "is-soon"
+                    "is-soon",
+                    comingSoon
             ));
         }
+    }
+
+    private static AttentionVehicle attentionVehicle(ReportService.ReportRow row, int days) {
+        String chassis = row.getChassisNo().trim();
+        return new AttentionVehicle(
+                vehicleTitle(row.getVehicleLabel(), row.getYear()),
+                days + " days in stock",
+                chassis,
+                "/vehicle/" + UriUtils.encodePathSegment(chassis, StandardCharsets.UTF_8),
+                days
+        );
+    }
+
+    private static String vehicleTitle(String label, String year) {
+        String name = label == null ? "" : label.trim();
+        if (name.isEmpty() || "—".equals(name) || "-".equals(name)) {
+            name = "";
+        } else {
+            name = tidyRepeatedMake(name);
+        }
+        String when = year == null ? "" : year.trim();
+        if (when.isEmpty() || "—".equals(when) || "-".equals(when)) {
+            when = "";
+        }
+        if (!name.isEmpty() && !when.isEmpty()) {
+            return name + " · " + when;
+        }
+        if (!name.isEmpty()) {
+            return name;
+        }
+        if (!when.isEmpty()) {
+            return when;
+        }
+        return "Vehicle";
+    }
+
+    private static String tidyRepeatedMake(String name) {
+        String[] parts = name.split("\\s+");
+        if (parts.length < 2 || !parts[0].equalsIgnoreCase(parts[1])) {
+            return name;
+        }
+        StringBuilder builder = new StringBuilder();
+        for (int i = 1; i < parts.length; i++) {
+            if (builder.length() > 0) {
+                builder.append(' ');
+            }
+            builder.append(parts[i]);
+        }
+        return builder.toString();
+    }
+
+    private static void sortByDays(List<AttentionVehicle> vehicles) {
+        Collections.sort(vehicles, new Comparator<AttentionVehicle>() {
+            @Override
+            public int compare(AttentionVehicle left, AttentionVehicle right) {
+                return Integer.compare(right.getDays(), left.getDays());
+            }
+        });
     }
 
     private static int compareListed(String left, String right) {
@@ -1126,18 +1192,50 @@ public class DashboardService {
         private final String detail;
         private final String href;
         private final String tone;
+        private final List<AttentionVehicle> vehicles;
 
         public ActionItem(String title, String detail, String href, String tone) {
+            this(title, detail, href, tone, Collections.<AttentionVehicle>emptyList());
+        }
+
+        public ActionItem(String title, String detail, String href, String tone, List<AttentionVehicle> vehicles) {
             this.title = title;
             this.detail = detail;
             this.href = href;
             this.tone = tone == null ? "" : tone;
+            this.vehicles = vehicles == null
+                    ? Collections.<AttentionVehicle>emptyList()
+                    : vehicles;
         }
 
         public String getTitle() { return title; }
         public String getDetail() { return detail; }
         public String getHref() { return href; }
         public String getTone() { return tone; }
+        public List<AttentionVehicle> getVehicles() { return vehicles; }
+        public boolean isHasVehicles() { return !vehicles.isEmpty(); }
+    }
+
+    public static final class AttentionVehicle {
+        private final String label;
+        private final String detail;
+        private final String chassisNo;
+        private final String href;
+        private final int days;
+
+        public AttentionVehicle(String label, String detail, String chassisNo, String href, int days) {
+            this.label = label;
+            this.detail = detail;
+            this.chassisNo = chassisNo;
+            this.href = href;
+            this.days = days;
+        }
+
+        public String getLabel() { return label; }
+        public String getDetail() { return detail; }
+        public String getChassisNo() { return chassisNo; }
+        public String getHref() { return href; }
+        public int getDays() { return days; }
     }
 
     public static final class LocationRow {

@@ -209,7 +209,6 @@ public class VehicleShareService {
         List<PublicVehicleView.Spec> specs = new ArrayList<PublicVehicleView.Spec>();
         addSpec(specs, "Year", vehicle.getYear(), "fa-calendar", true);
         addSpec(specs, "Mileage", vehicle.getMileage(), "fa-gauge-high", true);
-        addSpec(specs, "Exterior colour", vehicle.getColor(), "fa-palette", false);
         addSpec(specs, "Engine capacity", vehicle.getEngineSize(), "fa-gear", false);
         addSpec(specs, "Fuel type", vehicle.getFuel(), "fa-gas-pump", true);
         addSpec(specs, "Transmission", vehicle.getTransmissionLabel(), "fa-sliders", true);
@@ -217,7 +216,7 @@ public class VehicleShareService {
         addSpec(specs, "Body style", vehicle.getBodyStyle(), "fa-car-side", false);
         addSpec(specs, "Drive", vehicle.getDriveSystem(), "fa-road", false);
         addSpec(specs, "Doors", vehicle.getDoors(), "fa-door-open", false);
-        addSpec(specs, "Seats", vehicle.getSeats(), "fa-chair", false);
+        addSpec(specs, "Seats", vehicle.getSeats(), "vehicle-seat", false);
         return specs;
     }
 

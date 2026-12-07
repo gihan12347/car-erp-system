@@ -322,7 +322,14 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
     font-weight: 600;
 }
 
-.ad-where i { color: #c2410c; }
+.ad-where .ad-pin { color: #c2410c; }
+
+.ad-pin {
+    display: block;
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+}
 
 .ad-highlights {
     display: flex;
@@ -359,9 +366,16 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
     height: 32px;
     display: grid;
     place-items: center;
+    flex: 0 0 auto;
     border-radius: 10px;
     background: rgba(194, 65, 12, 0.1);
     color: #c2410c;
+}
+
+.ad-specs i.ad-seat-icon svg {
+    width: 20px;
+    height: 20px;
+    display: block;
 }
 
 .ad-highlights small,
@@ -517,10 +531,15 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
     display: flex;
     align-items: center;
     gap: 10px;
+    min-width: 0;
     padding: 8px 10px;
     background: #fff;
     border-right: 1px solid #e7e0d6;
     border-bottom: 1px solid #e7e0d6;
+}
+
+.ad-specs article > span {
+    min-width: 0;
 }
 
 .ad-copy p {
@@ -602,10 +621,11 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
     margin-bottom: 14px;
 }
 
-.ad-location-place > i {
-    margin-top: 3px;
+.ad-location-place > .ad-pin {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
     color: #e11d48;
-    font-size: 16px;
 }
 
 .ad-location-place strong {
@@ -660,6 +680,9 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
 }
 
 .ad-map {
+    position: relative;
+    z-index: 0;
+    isolation: isolate;
     height: 240px;
     border-radius: 16px;
     overflow: hidden;
@@ -671,15 +694,9 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
     border: 0;
 }
 
-.ad-map-pin span {
+.ad-map-pin svg {
     display: block;
-    width: 16px;
-    height: 16px;
-    margin-left: 3px;
-    border-radius: 50% 50% 50% 0;
-    background: #e11d48;
-    transform: rotate(-45deg);
-    box-shadow: 0 2px 6px rgba(28, 25, 23, 0.28);
+    filter: drop-shadow(0 2px 3px rgba(28, 25, 23, 0.35));
 }
 
 .ad-map-note {
@@ -759,9 +776,29 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
 }
 
 @media (max-width: 900px) {
-    .ad-top,
-    .ad-specs,
-    .ad-info .ad-specs { grid-template-columns: 1fr; }
+    .ad-top { grid-template-columns: 1fr; }
+
+    .ad-price-card {
+        display: grid;
+        width: 100%;
+        grid-template-columns: 1fr auto;
+        align-items: center;
+        column-gap: 12px;
+        row-gap: 2px;
+    }
+
+    .ad-price-card span { grid-column: 1; }
+
+    .ad-price-card del {
+        grid-column: 2;
+        margin: 0;
+        justify-self: end;
+    }
+
+    .ad-price-card strong {
+        grid-column: 1 / -1;
+        font-size: 26px;
+    }
 
     .ad-gallery { flex-direction: column; }
 
@@ -779,14 +816,12 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
     .ad-split .ad-actions { flex-direction: column; }
 
     .ad-info h1 { font-size: 26px; }
-
-    .ad-price-card strong { font-size: 26px; }
 }
 
 @media (max-width: 760px) {
     .share-main {
         width: min(100% - 20px, 1120px);
-        padding-bottom: 96px;
+        padding-bottom: calc(128px + env(safe-area-inset-bottom));
     }
 
     .ad-stage { height: 220px; }
@@ -794,6 +829,11 @@ button, a, input, select, textarea, optgroup { font-family: "Poppins", sans-seri
     .ad-film { height: 64px; }
 
     .ad-summary { padding: 16px; }
+
+    .ad-info .ad-specs article {
+        gap: 8px;
+        padding: 10px 8px;
+    }
 
     #ad-contact { display: none; }
 

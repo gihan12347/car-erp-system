@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-    <link rel="stylesheet" th:href="@{/css/public-share.css(v=20261126b)}">
+    <link rel="stylesheet" th:href="@{/css/public-share.css(v=20261206d)}">
 </head>
 <body class="share-page">
 <header class="share-top">
@@ -104,12 +104,22 @@
                 </div>
                 <p class="ad-price is-quiet" th:if="${vehicle.price == null}">Price on request</p>
                 <p class="ad-where" th:if="${vehicle.locationName != null}">
-                    <i class="fa-solid fa-location-dot"></i>
+                    <svg class="ad-pin" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path fill="currentColor" fill-rule="evenodd" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 1 0 5z"/>
+                    </svg>
                     <span th:text="${vehicle.locationName}">Showroom</span>
                 </p>
                 <div class="ad-specs" th:if="${!vehicle.specs.isEmpty()}">
-                    <article th:each="spec : ${vehicle.specs}">
-                        <i th:class="${'fa-solid ' + spec.icon}"></i>
+                    <article th:each="spec : ${vehicle.specs}" th:if="${spec.label != 'Exterior colour'}">
+                        <i th:if="${spec.label == 'Seats'}" class="ad-seat-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" focusable="false">
+                                <rect x="3.2" y="1" width="8" height="4" rx="2" fill="currentColor"/>
+                                <rect x="6.1" y="4.7" width="2.2" height="2.1" rx="0.5" fill="currentColor"/>
+                                <rect x="3.2" y="6.6" width="7.2" height="7.6" rx="1.7" fill="currentColor"/>
+                                <rect x="3.2" y="12.4" width="17.4" height="5.2" rx="1.8" fill="currentColor"/>
+                            </svg>
+                        </i>
+                        <i th:unless="${spec.label == 'Seats'}" th:class="${'fa-solid ' + spec.icon}"></i>
                         <span>
                             <small th:text="${spec.label}">Year</small>
                             <strong th:text="${spec.value}">2026</strong>
@@ -149,7 +159,9 @@
             <section class="ad-block ad-location" th:if="${vehicle.locationName != null or vehicle.locationAddress != null}">
                 <h2>Vehicle Location</h2>
                 <div class="ad-location-place">
-                    <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                    <svg class="ad-pin" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path fill="currentColor" fill-rule="evenodd" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 1 0 5z"/>
+                    </svg>
                     <div>
                         <strong th:text="${vehicle.locationAddress != null ? vehicle.locationAddress : vehicle.locationName}">Negombo, Sri Lanka</strong>
                         <p>Vehicle available for inspection</p>
@@ -376,9 +388,10 @@
             }
             var pin = L.divIcon({
                 className: "ad-map-pin",
-                html: "<span></span>",
-                iconSize: [22, 22],
-                iconAnchor: [11, 22]
+                html: '<svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false"><path fill="#e11d48" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.6" fill="#fff"/></svg>',
+                iconSize: [32, 32],
+                iconAnchor: [16, 30],
+                popupAnchor: [0, -28]
             });
             L.marker([lat, lng], { icon: pin }).addTo(map).bindPopup(popup);
             setTimeout(function () { map.invalidateSize(); }, 200);
