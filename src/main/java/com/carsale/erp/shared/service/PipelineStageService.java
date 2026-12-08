@@ -687,13 +687,27 @@ public class PipelineStageService implements CommandLineRunner {
         FlowPipeline pipeline = PipelineStageUtils.nextSelectedPipeline(
                 flowPipeline, PipelineStageUtils.selectedPipelinesOf(chassisNo));
         String key = stageKeyAt(stages, stageIndex);
-        String prevUrl = stageIndex > 0
-                ? PipelineStageUtils.viewUrl(viewBase, stageKeyAt(stages, stageIndex - 1))
-                : null;
+        Set<String> skipped = PipelineStageUtils.skippedStagesOf(chassisNo);
+        String prevUrl = null;
+        for (int i = stageIndex - 1; i >= 0; i--) {
+            String prevKey = stageKeyAt(stages, i);
+            if (prevKey != null && !skipped.contains(prevKey)) {
+                prevUrl = PipelineStageUtils.viewUrl(viewBase, prevKey);
+                break;
+            }
+        }
+        int nextIndex = -1;
+        for (int i = stageIndex + 1; i < stages.size(); i++) {
+            String candidate = stageKeyAt(stages, i);
+            if (candidate != null && !skipped.contains(candidate)) {
+                nextIndex = i;
+                break;
+            }
+        }
         String nextUrl;
         String nextLabel = "Next";
-        if (stageIndex < stages.size() - 1) {
-            String nextKey = stageKeyAt(stages, stageIndex + 1);
+        if (nextIndex >= 0) {
+            String nextKey = stageKeyAt(stages, nextIndex);
             if (isStageComplete(nextKey, progress)) {
                 nextUrl = PipelineStageUtils.viewUrl(viewBase, nextKey);
                 nextLabel = labeled("Next · ", titleFor(nextKey), "Next");

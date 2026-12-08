@@ -2,6 +2,7 @@ package com.carsale.erp.importpipeline.util;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import com.carsale.erp.shared.model.PipelineStage;
@@ -61,10 +62,14 @@ public final class ImportStageUrls {
     public static NavLinks editLinks(String chassisNo, int stageIndex, ImportProgress status, List<PipelineStage> keys) {
         NavLinks view = viewLinks(chassisNo, stageIndex, status, keys, FlowPipeline.IMPORT);
         String encoded = PipelineStageUtils.encode(chassisNo);
+        Set<String> skipped = PipelineStageUtils.skippedStagesOf(chassisNo);
         String prevUrl = null;
-        if (stageIndex > 0) {
-            String prevKey = PipelineStageService.stageKeyAt(keys, stageIndex - 1);
-            prevUrl = editUrlFor(encoded, prevKey);
+        for (int i = stageIndex - 1; i >= 0; i--) {
+            String prevKey = PipelineStageService.stageKeyAt(keys, i);
+            if (prevKey != null && !skipped.contains(prevKey)) {
+                prevUrl = editUrlFor(encoded, prevKey);
+                break;
+            }
         }
         return new NavLinks(view.getStageIndex(), view.getStageLabel(), prevUrl,
                 view.getNextUrl(), view.getNextLabel(), null);

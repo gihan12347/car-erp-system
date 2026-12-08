@@ -145,7 +145,9 @@ public class PreparationProgressService {
             }
             return;
         }
-        if (current == VehicleStage.READY && customsProgressService.progressFor(vehicle).isPipelineCompleted()) {
+        if (current == VehicleStage.READY
+                && !saleListingService.isAssignedToSale(vehicle.getChassisNo())
+                && customsProgressService.progressFor(vehicle).isPipelineCompleted()) {
             vehicle.setStage(VehicleStage.WORKSHOP);
             vehicleRepository.save(vehicle);
         }

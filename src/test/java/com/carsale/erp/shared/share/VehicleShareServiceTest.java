@@ -68,6 +68,18 @@ class VehicleShareServiceTest {
     }
 
     @Test
+    void vehicleOnASaleFloorCanBeSharedWhileAnEarlierStageIsOpen() {
+        Vehicle vehicle = vehicle("ABC");
+        vehicle.setStage(VehicleStage.WORKSHOP);
+        SaleListing listing = new SaleListing();
+        listing.setSaleCode("SL-04");
+        when(saleListingRepository.findById("ABC")).thenReturn(Optional.of(listing));
+
+        assertTrue(service().isShareable(vehicle));
+        verify(reportService, never()).placeOf(any(), any());
+    }
+
+    @Test
     void soldVehicleCannotBeShared() {
         Vehicle vehicle = vehicle("ABC");
         vehicle.setStage(VehicleStage.READY);

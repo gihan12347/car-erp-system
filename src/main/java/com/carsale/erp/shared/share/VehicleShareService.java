@@ -62,6 +62,10 @@ public class VehicleShareService {
         if (vehicle.getStage() == VehicleStage.READY) {
             return true;
         }
+        // Moved onto a sale floor, even when an earlier pipeline stage is still open.
+        if (listing != null && !blank(listing.getSaleCode())) {
+            return true;
+        }
         String place = reportService.placeOf(vehicle, listing);
         return ReportService.READY.equals(place) || ReportService.LISTED.equals(place);
     }

@@ -41,13 +41,14 @@ public class VehicleBasicsController {
             @RequestParam(value = "importPipeline", defaultValue = "0") String importPipeline,
             @RequestParam(value = "customs", defaultValue = "0") String customs,
             @RequestParam(value = "prep", defaultValue = "0") String prep,
+            @RequestParam(value = "stages", required = false) String stages,
             RedirectAttributes redirectAttributes
     ) {
         String blocked = rejectUnregisteredIntake(redirectAttributes);
         if (blocked != null) {
             return blocked;
         }
-        intakePlanService.remember(intake, on(importPipeline), on(customs), on(prep));
+        intakePlanService.remember(intake, on(importPipeline), on(customs), on(prep), stages);
         return "redirect:" + intakePlanService.startPath();
     }
 

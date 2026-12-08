@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.LinkedHashSet;
+import java.util.Set;
+
 import org.junit.jupiter.api.Test;
 
 import com.carsale.erp.shared.pipeline.FlowPipeline;
@@ -27,6 +30,66 @@ class IntakePlanServiceTest {
         assertTrue(IntakePlanService.keysToSkip(true, true, false).containsAll(PipelineStageUtils.PREP_STAGE_KEYS));
         assertTrue(IntakePlanService.keysToSkip(false, false, false).contains(FlowStage.YARD.getStageKey()));
         assertTrue(IntakePlanService.keysToSkip(false, false, false).contains(FlowStage.ASSESSMENT.getStageKey()));
+    }
+
+    @Test
+    void leavingASectionOutSkipsOnlyThatStep() {
+        Set<String> selected = new LinkedHashSet<String>();
+        selected.add(FlowStage.AUCTION.getStageKey());
+        selected.add(FlowStage.PHOTOS.getStageKey());
+        selected.add(FlowStage.BILL_OF_LADING.getStageKey());
+        selected.add(FlowStage.INSPECTION.getStageKey());
+
+        Set<String> skipped = IntakePlanService.keysToSkip(true, true, true, selected);
+        assertTrue(skipped.contains(FlowStage.PRESHIP.getStageKey()));
+        assertTrue(skipped.contains(FlowStage.WORKSHEET.getStageKey()));
+        assertTrue(skipped.contains(FlowStage.DECLARATION.getStageKey()));
+        assertTrue(skipped.contains(FlowStage.WORKSHOP.getStageKey()));
+        assertFalse(skipped.contains(FlowStage.AUCTION.getStageKey()));
+        assertFalse(skipped.contains(FlowStage.PHOTOS.getStageKey()));
+        assertFalse(skipped.contains(FlowStage.BILL_OF_LADING.getStageKey()));
+        assertFalse(skipped.contains(FlowStage.INSPECTION.getStageKey()));
+
+        assertTrue(IntakePlanService.keysToSkip(false, true, true, selected).contains(FlowStage.AUCTION.getStageKey()));
+    }
+
+    @Test
+    void redirectOpensTheNextSelectedStep() {
+        PipelineStageUtils.setSkippedStagesLookup(chassis -> {
+            Set<String> skipped = new LinkedHashSet<String>();
+            skipped.add(FlowStage.PRESHIP.getStageKey());
+            skipped.add(FlowStage.EQUIPMENT.getStageKey());
+            return skipped;
+        });
+        try {
+            String next = PipelineStageUtils.redirectAfterStageSave(
+                    "ABC1",
+                    FlowPipeline.IMPORT.getCurrentBase(),
+                    PipelineStageUtils.IMPORT_STAGE_KEYS,
+                    FlowStage.AUCTION.getStageKey());
+            assertEquals("/import/ABC1?stage=jevic", next);
+        } finally {
+            PipelineStageUtils.setSkippedStagesLookup(null);
+        }
+    }
+
+    @Test
+    void redirectLeavesThePipelineWhenLaterSectionsWereLeftOut() {
+        PipelineStageUtils.setSkippedStagesLookup(chassis -> {
+            Set<String> skipped = new LinkedHashSet<String>(PipelineStageUtils.IMPORT_STAGE_KEYS);
+            skipped.remove(FlowStage.AUCTION.getStageKey());
+            return skipped;
+        });
+        try {
+            String next = PipelineStageUtils.redirectAfterStageSave(
+                    "ABC1",
+                    FlowPipeline.IMPORT.getCurrentBase(),
+                    PipelineStageUtils.IMPORT_STAGE_KEYS,
+                    FlowStage.AUCTION.getStageKey());
+            assertEquals("/customs/ABC1", next);
+        } finally {
+            PipelineStageUtils.setSkippedStagesLookup(null);
+        }
     }
 
     @Test

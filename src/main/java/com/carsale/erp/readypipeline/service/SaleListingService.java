@@ -190,7 +190,7 @@ public class SaleListingService {
             throw new IllegalArgumentException("Chassis number is required.");
         }
         String chassisNo = incoming.getChassisNo().trim();
-        vehicleRepository.findById(chassisNo)
+        Vehicle vehicle = vehicleRepository.findById(chassisNo)
                 .orElseThrow(() -> new IllegalArgumentException("Vehicle not found for chassis " + chassisNo));
 
         if (incoming.isAssignmentComplete()
@@ -221,6 +221,18 @@ public class SaleListingService {
         }
 
         saleListingRepository.save(target);
+        if (target.isAssignmentComplete() && !isBlank(target.getSaleCode()) && !target.isSold()) {
+            markSalesReady(vehicle);
+        }
+    }
+
+    private void markSalesReady(Vehicle vehicle) {
+        VehicleStage stage = vehicle.getStage();
+        if (stage == VehicleStage.SOLD || stage == VehicleStage.RESERVED || stage == VehicleStage.READY) {
+            return;
+        }
+        vehicle.setStage(VehicleStage.READY);
+        vehicleRepository.save(vehicle);
     }
 
     @Transactional

@@ -92,7 +92,7 @@
             <div class="add-vehicle-title">
                 <p class="add-vehicle-kicker" id="pipelineChoiceKicker">Company import</p>
                 <h2 id="pipelineChoiceTitle">Choose pipelines</h2>
-                <p>Select the pipelines to use. Anything left out is skipped, and those stages can be filled later.</p>
+                <p>Select the pipelines to use, then choose the sections inside each one. Anything left out is skipped, and those stages can be filled later.</p>
             </div>
             <button type="button" class="add-vehicle-close" data-pipeline-back aria-label="Back">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>
@@ -101,36 +101,45 @@
         <div class="add-vehicle-lanes">
             <section class="add-vehicle-lane" aria-labelledby="pipelineChoiceList">
                 <h3 id="pipelineChoiceList">Pipelines</h3>
-                <button type="button" class="add-vehicle-choice is-picked" data-pipeline="importPipeline" aria-pressed="true">
-                    <span class="add-vehicle-icon is-company" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M4 7.2h16v3.2H4z"/><path d="M6.2 10.4h11.6V18H6.2z"/></svg>
-                    </span>
-                    <span class="add-vehicle-copy">
-                        <strong>Import</strong>
-                        <em>Auction sheet through certificates and the working sheet</em>
-                    </span>
-                    <svg class="add-vehicle-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5 10 16.5 18 8"/></svg>
-                </button>
-                <button type="button" class="add-vehicle-choice is-picked" data-pipeline="customs" aria-pressed="true">
-                    <span class="add-vehicle-icon is-personal" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M7 3.6h7.2L18.4 8v12.4H7z"/><path d="M9.2 12.2h6.4M9.2 15.4h6.4"/></svg>
-                    </span>
-                    <span class="add-vehicle-copy">
-                        <strong>Custom clearance</strong>
-                        <em>Bill of lading, CUSDEC, and assessment</em>
-                    </span>
-                    <svg class="add-vehicle-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5 10 16.5 18 8"/></svg>
-                </button>
-                <button type="button" class="add-vehicle-choice is-picked" data-pipeline="prep" aria-pressed="true">
-                    <span class="add-vehicle-icon is-local" aria-hidden="true">
-                        <svg viewBox="0 0 24 24"><path d="M14.2 4.2 16.6 6.6 8.4 14.8 4.6 16.2 6 12.4z"/><path d="M13.2 5.2 15.6 7.6"/></svg>
-                    </span>
-                    <span class="add-vehicle-copy">
-                        <strong>Preparation</strong>
-                        <em>Inspection, workshop, and yard</em>
-                    </span>
-                    <svg class="add-vehicle-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5 10 16.5 18 8"/></svg>
-                </button>
+                <div class="pipeline-option is-on">
+                    <button type="button" class="add-vehicle-choice is-picked" data-pipeline="importPipeline" aria-pressed="true">
+                        <span class="add-vehicle-icon is-company" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 7.2h16v3.2H4z"/><path d="M6.2 10.4h11.6V18H6.2z"/></svg>
+                        </span>
+                        <span class="add-vehicle-copy">
+                            <strong>Import</strong>
+                            <em>Auction sheet through certificates and the working sheet</em>
+                        </span>
+                        <svg class="add-vehicle-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5 10 16.5 18 8"/></svg>
+                    </button>
+                    <div th:replace="shared/add-vehicle :: sections('IMPORT', 'importPipeline')"></div>
+                </div>
+                <div class="pipeline-option is-on">
+                    <button type="button" class="add-vehicle-choice is-picked" data-pipeline="customs" aria-pressed="true">
+                        <span class="add-vehicle-icon is-personal" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M7 3.6h7.2L18.4 8v12.4H7z"/><path d="M9.2 12.2h6.4M9.2 15.4h6.4"/></svg>
+                        </span>
+                        <span class="add-vehicle-copy">
+                            <strong>Custom clearance</strong>
+                            <em>Bill of lading, CUSDEC, and assessment</em>
+                        </span>
+                        <svg class="add-vehicle-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5 10 16.5 18 8"/></svg>
+                    </button>
+                    <div th:replace="shared/add-vehicle :: sections('CUSTOMS', 'customs')"></div>
+                </div>
+                <div class="pipeline-option is-on">
+                    <button type="button" class="add-vehicle-choice is-picked" data-pipeline="prep" aria-pressed="true">
+                        <span class="add-vehicle-icon is-local" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M14.2 4.2 16.6 6.6 8.4 14.8 4.6 16.2 6 12.4z"/><path d="M13.2 5.2 15.6 7.6"/></svg>
+                        </span>
+                        <span class="add-vehicle-copy">
+                            <strong>Preparation</strong>
+                            <em>Inspection, workshop, and yard</em>
+                        </span>
+                        <svg class="add-vehicle-go" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5 10 16.5 18 8"/></svg>
+                    </button>
+                    <div th:replace="shared/add-vehicle :: sections('PREP', 'prep')"></div>
+                </div>
             </section>
         </div>
         <div class="add-vehicle-actions">
@@ -190,16 +199,111 @@
         }
     }
 
+    function optionOf(choice) {
+        return choice ? choice.closest(".pipeline-option") : null;
+    }
+
+    function sectionBoxes(choice) {
+        var wrap = optionOf(choice);
+        if (!wrap) {
+            return [];
+        }
+        return wrap.querySelectorAll("[data-stage]");
+    }
+
+    function closeMenus() {
+        var menus = pipelineModal.querySelectorAll(".pipeline-sections-menu");
+        var triggers = pipelineModal.querySelectorAll("[data-sections-toggle]");
+        for (var i = 0; i < menus.length; i++) {
+            menus[i].hidden = true;
+        }
+        for (var j = 0; j < triggers.length; j++) {
+            triggers[j].setAttribute("aria-expanded", "false");
+        }
+    }
+
+    function syncSectionLabel(choice) {
+        var wrap = optionOf(choice);
+        if (!wrap) {
+            return;
+        }
+        var label = wrap.querySelector("[data-sections-label]");
+        var boxes = sectionBoxes(choice);
+        if (!label) {
+            return;
+        }
+        if (!boxes.length) {
+            label.textContent = "No sections";
+            return;
+        }
+        var on = 0;
+        for (var i = 0; i < boxes.length; i++) {
+            if (boxes[i].checked) {
+                on++;
+            }
+        }
+        if (!choice.classList.contains("is-picked") || on === 0) {
+            label.textContent = "No sections";
+        } else if (on === boxes.length) {
+            label.textContent = "All sections";
+        } else {
+            label.textContent = on + " of " + boxes.length + " sections";
+        }
+    }
+
+    function setPicked(choice, picked, resetSections) {
+        choice.classList.toggle("is-picked", picked);
+        choice.setAttribute("aria-pressed", picked ? "true" : "false");
+        var wrap = optionOf(choice);
+        if (wrap) {
+            wrap.classList.toggle("is-on", picked);
+        }
+        var boxes = sectionBoxes(choice);
+        for (var i = 0; i < boxes.length; i++) {
+            boxes[i].disabled = !picked;
+            if (picked && resetSections) {
+                boxes[i].checked = true;
+            }
+        }
+        if (!picked && wrap) {
+            var menu = wrap.querySelector(".pipeline-sections-menu");
+            var trigger = wrap.querySelector("[data-sections-toggle]");
+            if (menu) {
+                menu.hidden = true;
+            }
+            if (trigger) {
+                trigger.setAttribute("aria-expanded", "false");
+            }
+        }
+        syncSectionLabel(choice);
+    }
+
+    function pipelineHasSection(choice) {
+        if (!choice.classList.contains("is-picked")) {
+            return false;
+        }
+        var boxes = sectionBoxes(choice);
+        if (!boxes.length) {
+            return true;
+        }
+        for (var i = 0; i < boxes.length; i++) {
+            if (boxes[i].checked) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function openPipeline(kind) {
         intakeKind = kind || "company";
         var kicker = document.getElementById("pipelineChoiceKicker");
         if (kicker) {
             kicker.textContent = intakeLabels[intakeKind] || intakeLabels.company;
         }
+        closeMenus();
         var choices = pipelineModal.querySelectorAll("[data-pipeline]");
         for (var i = 0; i < choices.length; i++) {
-            choices[i].classList.add("is-picked");
-            choices[i].setAttribute("aria-pressed", "true");
+            setPicked(choices[i], true, true);
         }
         syncContinue();
         hide(modal);
@@ -211,6 +315,7 @@
     }
 
     function backToIntake() {
+        closeMenus();
         hide(pipelineModal);
         show(modal);
     }
@@ -220,38 +325,73 @@
         if (!continueBtn) {
             return;
         }
-        var picked = pipelineModal.querySelector("[data-pipeline].is-picked");
-        continueBtn.disabled = !picked;
+        var choices = pipelineModal.querySelectorAll("[data-pipeline]");
+        var any = false;
+        for (var i = 0; i < choices.length; i++) {
+            if (pipelineHasSection(choices[i])) {
+                any = true;
+                break;
+            }
+        }
+        continueBtn.disabled = !any;
+    }
+
+    function toggleMenu(trigger) {
+        var wrap = trigger.closest(".pipeline-option");
+        if (!wrap || !wrap.classList.contains("is-on")) {
+            return;
+        }
+        var menu = wrap.querySelector(".pipeline-sections-menu");
+        if (!menu) {
+            return;
+        }
+        var willOpen = menu.hidden;
+        closeMenus();
+        if (willOpen) {
+            menu.hidden = false;
+            trigger.setAttribute("aria-expanded", "true");
+        }
     }
 
     document.addEventListener("click", function (event) {
-        var openBtn = event.target.closest ? event.target.closest("[data-add-vehicle-open]") : null;
+        var closest = event.target.closest ? event.target.closest.bind(event.target) : null;
+        var openBtn = closest ? closest("[data-add-vehicle-open]") : null;
         if (openBtn) {
             event.preventDefault();
             openModal(openBtn);
             return;
         }
-        var intakeBtn = event.target.closest ? event.target.closest("[data-intake-choice]") : null;
+        var intakeBtn = closest ? closest("[data-intake-choice]") : null;
         if (intakeBtn && modal.contains(intakeBtn)) {
             event.preventDefault();
             openPipeline(intakeBtn.getAttribute("data-intake-choice"));
             return;
         }
-        var pipelineBtn = event.target.closest ? event.target.closest("[data-pipeline]") : null;
+        var sectionTrigger = closest ? closest("[data-sections-toggle]") : null;
+        if (sectionTrigger && pipelineModal.contains(sectionTrigger)) {
+            event.preventDefault();
+            toggleMenu(sectionTrigger);
+            return;
+        }
+        var insideMenu = closest ? closest(".pipeline-sections-menu") : null;
+        if (!insideMenu || !pipelineModal.contains(insideMenu)) {
+            closeMenus();
+        }
+        var pipelineBtn = closest ? closest("[data-pipeline]") : null;
         if (pipelineBtn && pipelineModal.contains(pipelineBtn)) {
             event.preventDefault();
-            var picked = pipelineBtn.classList.toggle("is-picked");
-            pipelineBtn.setAttribute("aria-pressed", picked ? "true" : "false");
+            var picked = pipelineBtn.classList.contains("is-picked");
+            setPicked(pipelineBtn, !picked, !picked);
             syncContinue();
             return;
         }
-        var backBtn = event.target.closest ? event.target.closest("[data-pipeline-back]") : null;
+        var backBtn = closest ? closest("[data-pipeline-back]") : null;
         if (backBtn && pipelineModal.contains(backBtn)) {
             event.preventDefault();
             backToIntake();
             return;
         }
-        var closeBtn = event.target.closest ? event.target.closest("[data-add-vehicle-close]") : null;
+        var closeBtn = closest ? closest("[data-add-vehicle-close]") : null;
         if (closeBtn && modal.contains(closeBtn)) {
             event.preventDefault();
             closeAll();
@@ -263,13 +403,51 @@
                 return;
             }
             var params = ["intake=" + encodeURIComponent(intakeKind)];
+            var stages = [];
             var choices = pipelineModal.querySelectorAll("[data-pipeline]");
             for (var i = 0; i < choices.length; i++) {
                 var name = choices[i].getAttribute("data-pipeline");
-                params.push(name + "=" + (choices[i].classList.contains("is-picked") ? "1" : "0"));
+                var include = pipelineHasSection(choices[i]);
+                params.push(name + "=" + (include ? "1" : "0"));
+                if (!include) {
+                    continue;
+                }
+                var boxes = sectionBoxes(choices[i]);
+                for (var j = 0; j < boxes.length; j++) {
+                    if (boxes[j].checked) {
+                        stages.push(boxes[j].getAttribute("data-stage"));
+                    }
+                }
             }
+            params.push("stages=" + encodeURIComponent(stages.join(",")));
             window.location.href = "/intake/start?" + params.join("&");
         }
+    });
+
+    document.addEventListener("change", function (event) {
+        var box = event.target;
+        if (!box || !box.hasAttribute || !box.hasAttribute("data-stage") || !pipelineModal.contains(box)) {
+            return;
+        }
+        var wrap = box.closest(".pipeline-option");
+        var choice = wrap ? wrap.querySelector("[data-pipeline]") : null;
+        if (!choice) {
+            return;
+        }
+        var boxes = sectionBoxes(choice);
+        var any = false;
+        for (var i = 0; i < boxes.length; i++) {
+            if (boxes[i].checked) {
+                any = true;
+                break;
+            }
+        }
+        if (!any) {
+            setPicked(choice, false, false);
+        } else {
+            syncSectionLabel(choice);
+        }
+        syncContinue();
     });
 
     document.addEventListener("keydown", function (event) {
@@ -289,4 +467,25 @@
 })();
 </script>
 </th:block>
+<div th:fragment="sections(flow, pipeline)" class="pipeline-sections"
+     th:with="stages=${@pipelineStageService.list(flow)}"
+     th:attr="data-pipeline-sections=${pipeline}">
+    <span class="pipeline-sections-label">Sections</span>
+    <button type="button" class="pipeline-sections-trigger" data-sections-toggle aria-expanded="false"
+            th:attr="aria-controls=${'pipeline-sections-' + pipeline}">
+        <span data-sections-label>All sections</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="pipeline-sections-menu" hidden th:id="${'pipeline-sections-' + pipeline}">
+        <p class="pipeline-sections-hint">Unchecked sections are skipped.</p>
+        <label th:each="stage : ${stages}" class="pipeline-section-row">
+            <input type="checkbox" checked th:attr="data-stage=${stage.stageKey}">
+            <span>
+                <strong th:text="${stage.title}">Section</strong>
+                <em th:if="${stage.subtitle != null and !#strings.isEmpty(stage.subtitle)}" th:text="${stage.subtitle}">Detail</em>
+            </span>
+        </label>
+        <p class="pipeline-sections-empty" th:if="${stages.isEmpty()}">No sections are turned on for this pipeline.</p>
+    </div>
+</div>
 </html>

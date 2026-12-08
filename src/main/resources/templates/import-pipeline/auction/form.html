@@ -25,7 +25,7 @@
                     <h1 th:if="${editMode}"
                         th:text="${'Step ' + @pipelineStageService.displayNumber('IMPORT', 'auction') + ' · Edit auction lot'}">Step 1 · Edit auction lot</h1>
                     <h1 th:unless="${editMode}"
-                        th:text="${'Step ' + @pipelineStageService.displayNumber('IMPORT', currentStage) + ' · ' + @pipelineStageService.title('IMPORT', currentStage)}">Step 1 · Add auction lot</h1>
+                        th:text="${'Step ' + @intakePlanService.openStep('IMPORT', currentStage, '') + ' · ' + @pipelineStageService.title('IMPORT', currentStage)}">Step 1 · Add auction lot</h1>
                     <p class="form-lead" th:if="${personalCustomer != null}">
                         Personal import for
                         <strong th:text="${personalCustomer.fullName != null ? personalCustomer.fullName : personalCustomer.nicNo}">customer</strong>.

@@ -94,7 +94,8 @@ public class AuctionLotController {
         }
         model.addAttribute("personalCustomer", personalImportLinker.current());
         Map<Integer, String> StageKeys = ImportStageUrls.getStageKeyBySortOrder(
-                pipelineStageService.list(PipelineStageService.FLOW_IMPORT));
+                intakePlanService.stagesForNewLot(
+                        pipelineStageService.list(PipelineStageService.FLOW_IMPORT)));
         String startStage = StageKeys.isEmpty()
                 ? FlowStage.AUCTION.getStageKey()
                 : StageKeys.values().iterator().next();

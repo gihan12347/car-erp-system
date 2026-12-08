@@ -23,7 +23,15 @@ public final class ImportStageSave {
 
     public static final String NEW_LOT = "redirect:/auction/new";
 
+    private static Consumer<String> afterVehicleCreated = chassis -> {
+    };
+
     private ImportStageSave() {
+    }
+
+    public static void onVehicleCreated(Consumer<String> hook) {
+        afterVehicleCreated = hook == null ? chassis -> {
+        } : hook;
     }
 
     public static String requireChassis(String chassisNo, Object record, RedirectAttributes redirectAttributes) {
@@ -73,6 +81,7 @@ public final class ImportStageSave {
                 customizeNewVehicle.accept(vehicle);
             }
             vehicleService.save(vehicle);
+            afterVehicleCreated.accept(chassisNo);
             saveStageRecord.run();
             importProgressService.syncVehicleStage(chassisNo);
             customsProgressService.syncVehicleStage(chassisNo);

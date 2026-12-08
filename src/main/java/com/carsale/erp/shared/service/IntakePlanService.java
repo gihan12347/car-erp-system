@@ -1,6 +1,12 @@
 package com.carsale.erp.shared.service;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 import javax.annotation.PostConstruct;
@@ -9,7 +15,9 @@ import javax.servlet.http.HttpSession;
 
 import com.carsale.erp.customspipeline.service.CustomsProgressService;
 import com.carsale.erp.importpipeline.service.ImportProgressService;
+import com.carsale.erp.importpipeline.util.ImportStageSave;
 import com.carsale.erp.preparationpipeline.service.PreparationProgressService;
+import com.carsale.erp.shared.model.PipelineStage;
 import com.carsale.erp.shared.pipeline.FlowStage;
 import com.carsale.erp.shared.utils.PipelineStageUtils;
 import com.carsale.erp.shared.vehicle.Vehicle;
@@ -27,19 +35,44 @@ public class IntakePlanService {
     static final String IMPORT = "intakePlanImport";
     static final String CUSTOMS = "intakePlanCustoms";
     static final String PREP = "intakePlanPrep";
+    static final String STAGES = "intakePlanStages";
+
+    private static final Set<String> NEW_LOT_STAGES = new HashSet<String>(Arrays.asList(
+            FlowStage.AUCTION.getStageKey(),
+            FlowStage.PRESHIP.getStageKey(),
+            FlowStage.EQUIPMENT.getStageKey(),
+            FlowStage.JEVIC.getStageKey(),
+            FlowStage.COI.getStageKey(),
+            FlowStage.STANDARDS.getStageKey(),
+            FlowStage.EXPORT.getStageKey(),
+            FlowStage.GRADE.getStageKey(),
+            FlowStage.PHOTOS.getStageKey()
+    ));
 
     private final HttpServletRequest request;
     private final VehicleRepository vehicleRepository;
     private final ImportProgressService importProgressService;
     private final CustomsProgressService customsProgressService;
     private final PreparationProgressService preparationProgressService;
+    private final PipelineStageService pipelineStageService;
 
-    public void remember(String intake, boolean importOn, boolean customsOn, boolean prepOn) {
+    public void remember(String intake, boolean importOn, boolean customsOn, boolean prepOn, String stagesParam) {
+        Set<String> stages = stagesParam == null ? null : parseStageSelection(stagesParam);
+        if (stages != null) {
+            importOn = importOn && containsAny(stages, PipelineStageUtils.IMPORT_STAGE_KEYS);
+            customsOn = customsOn && containsAny(stages, PipelineStageUtils.CUSTOMS_STAGE_KEYS);
+            prepOn = prepOn && containsAny(stages, PipelineStageUtils.PREP_STAGE_KEYS);
+        }
         HttpSession session = request.getSession();
         session.setAttribute(KIND, normalizeKind(intake));
         session.setAttribute(IMPORT, importOn);
         session.setAttribute(CUSTOMS, customsOn);
         session.setAttribute(PREP, prepOn);
+        if (stages == null) {
+            session.removeAttribute(STAGES);
+        } else {
+            session.setAttribute(STAGES, SkippedStageService.join(stages));
+        }
     }
 
     public boolean hasPlan() {
@@ -56,6 +89,85 @@ public class IntakePlanService {
             Vehicle vehicle = vehicleRepository.findById(chassis.trim()).orElse(null);
             return vehicle == null ? null : vehicle.getSelectedPipelines();
         });
+        PipelineStageUtils.setSkippedStagesLookup(chassis -> {
+            Vehicle vehicle = vehicleRepository.findById(chassis.trim()).orElse(null);
+            if (vehicle == null) {
+                return Collections.emptySet();
+            }
+            return SkippedStageService.parse(vehicle.getSkippedStages());
+        });
+        ImportStageSave.onVehicleCreated(this::applyIfPending);
+    }
+
+    /**
+     * Enabled import stages the new-lot form should open, in pipeline order.
+     * A null section list keeps every enabled stage.
+     */
+    public List<PipelineStage> stagesForNewLot(List<PipelineStage> enabled) {
+        if (enabled == null) {
+            return Collections.emptyList();
+        }
+        Set<String> selected = selectedStages();
+        if (selected == null || !importSelected()) {
+            return enabled;
+        }
+        List<PipelineStage> kept = new ArrayList<PipelineStage>();
+        for (PipelineStage stage : enabled) {
+            if (stage.getStageKey() != null && selected.contains(stage.getStageKey())) {
+                kept.add(stage);
+            }
+        }
+        return kept.isEmpty() ? enabled : kept;
+    }
+
+    public String pendingSkipToken() {
+        if (!hasPlan()) {
+            return "|";
+        }
+        StringBuilder token = new StringBuilder("|");
+        for (String key : plannedSkips()) {
+            token.append(key).append('|');
+        }
+        return token.toString();
+    }
+
+    /**
+     * Stages that stay in the pipeline. Left-out sections are omitted so the
+     * first open step and every later step follow the selected order.
+     */
+    public List<PipelineStage> openStages(String flowKey, String chassisNo) {
+        List<PipelineStage> stages = pipelineStageService.list(flowKey);
+        Set<String> skipped = skippedFor(chassisNo);
+        if (skipped.isEmpty()) {
+            return stages;
+        }
+        List<PipelineStage> open = new ArrayList<PipelineStage>();
+        for (PipelineStage stage : stages) {
+            if (stage.getStageKey() != null && !skipped.contains(stage.getStageKey())) {
+                open.add(stage);
+            }
+        }
+        return open.isEmpty() ? stages : open;
+    }
+
+    public List<String> openKeys(String flowKey, String chassisNo) {
+        List<String> keys = new ArrayList<String>();
+        for (PipelineStage stage : openStages(flowKey, chassisNo)) {
+            if (stage.getStageKey() != null) {
+                keys.add(stage.getStageKey());
+            }
+        }
+        return keys;
+    }
+
+    public int openStep(String flowKey, String stageKey, String chassisNo) {
+        List<PipelineStage> open = openStages(flowKey, chassisNo);
+        for (int i = 0; i < open.size(); i++) {
+            if (stageKey != null && stageKey.equals(open.get(i).getStageKey())) {
+                return i + 1;
+            }
+        }
+        return 1;
     }
 
     public boolean pipelineSelected(String chassisNo, String token) {
@@ -104,14 +216,14 @@ public class IntakePlanService {
         if ("personal".equals(intake)) {
             return "/customers/new";
         }
-        if (!importSelected()) {
+        if (!importSelected() || !startsOnImportForm()) {
             return "/vehicle/basics/new?intake=" + intake;
         }
         return "/auction/new?intake=" + intake;
     }
 
     public String afterCustomerPath(Long customerId) {
-        if (hasPlan() && !importSelected()) {
+        if (hasPlan() && (!importSelected() || !startsOnImportForm())) {
             return "/vehicle/basics/new?customer=" + customerId;
         }
         return "/auction/new?customer=" + customerId;
@@ -136,6 +248,12 @@ public class IntakePlanService {
         Vehicle vehicle = vehicleRepository.findById(chassisNo.trim()).orElse(null);
         String encoded = PipelineStageUtils.encode(chassisNo.trim());
         String selected = vehicle == null ? null : vehicle.getSelectedPipelines();
+        if (selected != null && PipelineStageUtils.containsToken(selected, "import")) {
+            String importStage = editUrlForFirstOpen(chassisNo.trim(), PipelineStageService.FLOW_IMPORT);
+            if (importStage != null) {
+                return importStage;
+            }
+        }
         if (selected != null && selected.contains("customs")) {
             return "/customs/" + encoded;
         }
@@ -166,7 +284,7 @@ public class IntakePlanService {
             vehicle.setIntake(intakeFor(kind()));
         }
         Set<String> skipped = SkippedStageService.parse(vehicle.getSkippedStages());
-        skipped.addAll(keysToSkip(importOn, customsOn, prepOn));
+        skipped.addAll(keysToSkip(importOn, customsOn, prepOn, selectedStages()));
         vehicle.setSkippedStages(SkippedStageService.join(skipped));
         vehicleRepository.save(vehicle);
         clear();
@@ -185,19 +303,34 @@ public class IntakePlanService {
     }
 
     static Set<String> keysToSkip(boolean importOn, boolean customsOn, boolean prepOn) {
+        return keysToSkip(importOn, customsOn, prepOn, null);
+    }
+
+    /**
+     * Stages left out of the plan. A null section list skips only whole pipelines.
+     * An explicit list also skips sections that were not chosen inside a pipeline that stays on.
+     */
+    static Set<String> keysToSkip(boolean importOn, boolean customsOn, boolean prepOn, Set<String> selectedStages) {
         Set<String> keys = new LinkedHashSet<String>();
-        if (!importOn) {
-            keys.addAll(PipelineStageUtils.IMPORT_STAGE_KEYS);
-        }
-        if (!customsOn) {
-            keys.add(FlowStage.BILL_OF_LADING.getStageKey());
-            keys.add(FlowStage.DECLARATION.getStageKey());
-            keys.add(FlowStage.ASSESSMENT.getStageKey());
-        }
-        if (!prepOn) {
-            keys.addAll(PipelineStageUtils.PREP_STAGE_KEYS);
-        }
+        addSkipped(keys, importOn, PipelineStageUtils.IMPORT_STAGE_KEYS, selectedStages);
+        addSkipped(keys, customsOn, PipelineStageUtils.CUSTOMS_STAGE_KEYS, selectedStages);
+        addSkipped(keys, prepOn, PipelineStageUtils.PREP_STAGE_KEYS, selectedStages);
         return keys;
+    }
+
+    private static void addSkipped(Set<String> keys, boolean pipelineOn, List<String> stageKeys, Set<String> selectedStages) {
+        if (!pipelineOn) {
+            keys.addAll(stageKeys);
+            return;
+        }
+        if (selectedStages == null) {
+            return;
+        }
+        for (String key : stageKeys) {
+            if (!selectedStages.contains(key)) {
+                keys.add(key);
+            }
+        }
     }
 
     private void advance(String chassisNo) {
@@ -223,6 +356,7 @@ public class IntakePlanService {
         session.removeAttribute(IMPORT);
         session.removeAttribute(CUSTOMS);
         session.removeAttribute(PREP);
+        session.removeAttribute(STAGES);
     }
 
     private String kind() {
@@ -243,6 +377,87 @@ public class IntakePlanService {
         }
         if ("prep".equals(token)) {
             return flag(PREP, false);
+        }
+        return false;
+    }
+
+    private Set<String> plannedSkips() {
+        return keysToSkip(importSelected(), flag(CUSTOMS, false), flag(PREP, false), selectedStages());
+    }
+
+    private Set<String> skippedFor(String chassisNo) {
+        if (chassisNo != null && !chassisNo.trim().isEmpty()) {
+            return PipelineStageUtils.skippedStagesOf(chassisNo.trim());
+        }
+        if (!hasPlan()) {
+            return Collections.emptySet();
+        }
+        return plannedSkips();
+    }
+
+    private Set<String> selectedStages() {
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return null;
+        }
+        Object value = session.getAttribute(STAGES);
+        if (!(value instanceof String)) {
+            return null;
+        }
+        return SkippedStageService.parse((String) value);
+    }
+
+    private boolean startsOnImportForm() {
+        Set<String> selected = selectedStages();
+        if (selected == null) {
+            return true;
+        }
+        for (String key : pipelineStageService.keys(PipelineStageService.FLOW_IMPORT)) {
+            if (!selected.contains(key)) {
+                continue;
+            }
+            return NEW_LOT_STAGES.contains(key);
+        }
+        return false;
+    }
+
+    private String editUrlForFirstOpen(String chassisNo, String flowKey) {
+        Vehicle vehicle = vehicleRepository.findById(chassisNo).orElse(null);
+        Set<String> skipped = vehicle == null
+                ? Collections.<String>emptySet()
+                : SkippedStageService.parse(vehicle.getSkippedStages());
+        String encoded = PipelineStageUtils.encode(chassisNo);
+        for (String key : pipelineStageService.keys(flowKey)) {
+            if (skipped.contains(key)) {
+                continue;
+            }
+            String url = PipelineStageService.editUrlFor(encoded, key);
+            if (url != null) {
+                return url;
+            }
+        }
+        return null;
+    }
+
+    private static Set<String> parseStageSelection(String stagesParam) {
+        Set<String> stages = new LinkedHashSet<String>();
+        if (stagesParam == null) {
+            return stages;
+        }
+        for (String part : stagesParam.split(",")) {
+            String key = SkippedStageService.canonical(part);
+            if (key != null) {
+                stages.add(key);
+            }
+        }
+        return stages;
+    }
+
+    private static boolean containsAny(Set<String> selected, Collection<String> keys) {
+        for (String key : keys) {
+            if (selected.contains(key)) {
+                return true;
+            }
         }
         return false;
     }

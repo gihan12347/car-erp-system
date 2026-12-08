@@ -11442,6 +11442,8 @@ small.chassis-link {
     position: relative;
     z-index: 1;
     width: min(860px, 100%);
+    max-height: calc(100vh - 40px);
+    overflow: auto;
     padding: 22px 22px 20px;
     border-radius: 18px;
     background: #fffdfb;
@@ -11662,6 +11664,173 @@ small.chassis-link {
 
 .add-vehicle-choice:not(.is-picked) .add-vehicle-go { opacity: 0.28; }
 
+.pipeline-option {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #e7e5e4;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 0 rgba(28, 25, 23, 0.03);
+    overflow: hidden;
+}
+
+.pipeline-option.is-on {
+    border-color: #ea580c;
+    box-shadow: 0 0 0 1px #ea580c;
+}
+
+.pipeline-option .add-vehicle-choice {
+    height: auto;
+    min-height: 72px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.pipeline-option .add-vehicle-choice:hover {
+    border-color: transparent;
+    background: #fafaf9;
+    box-shadow: none;
+    transform: none;
+}
+
+.pipeline-option .add-vehicle-choice.is-picked {
+    border: 0;
+    box-shadow: none;
+}
+
+.pipeline-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0 12px 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f1eeea;
+}
+
+.pipeline-sections-label {
+    color: #57534e;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.pipeline-sections-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid #d6d3d1;
+    border-radius: 8px;
+    background: #fff;
+    color: #1c1917;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+}
+
+.pipeline-sections-trigger:hover {
+    border-color: #a8a29e;
+}
+
+.pipeline-sections-trigger svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 0.16s ease;
+}
+
+.pipeline-sections-trigger[aria-expanded="true"] {
+    border-color: #ea580c;
+    color: #1c1917;
+    box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.16);
+}
+
+.pipeline-sections-trigger[aria-expanded="true"] svg {
+    transform: rotate(180deg);
+}
+
+.pipeline-sections-trigger:focus-visible {
+    outline: none;
+    box-shadow: var(--focus);
+}
+
+.pipeline-option:not(.is-on) .pipeline-sections {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.pipeline-sections-menu {
+    margin: 0;
+    padding: 4px;
+    border: 1px solid #e7e5e4;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 20px rgba(28, 25, 23, 0.08);
+    max-height: 200px;
+    overflow: auto;
+}
+
+.pipeline-sections-menu[hidden] { display: none; }
+
+.pipeline-sections-hint,
+.pipeline-sections-empty {
+    margin: 2px 8px 6px;
+    color: #78716c;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.pipeline-section-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 7px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.pipeline-section-row:hover { background: #fafaf9; }
+
+.pipeline-section-row:has(input:checked) { background: #fff7ed; }
+
+.pipeline-section-row input {
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+    flex-shrink: 0;
+    accent-color: #ea580c;
+}
+
+.pipeline-section-row strong {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.pipeline-section-row em {
+    display: block;
+    margin-top: 1px;
+    color: #78716c;
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
 .add-vehicle-actions {
     display: flex;
     justify-content: flex-end;
@@ -11685,6 +11854,8 @@ small.chassis-link {
 
 .add-vehicle-modal.is-shown .add-vehicle-lane:first-child .add-vehicle-choice:nth-child(3) { animation-delay: 0.06s; }
 .add-vehicle-modal.is-shown .add-vehicle-lane:first-child .add-vehicle-choice:nth-child(4) { animation-delay: 0.12s; }
+.add-vehicle-modal.is-shown .pipeline-option:nth-child(3) .add-vehicle-choice { animation-delay: 0.06s; }
+.add-vehicle-modal.is-shown .pipeline-option:nth-child(4) .add-vehicle-choice { animation-delay: 0.12s; }
 .add-vehicle-modal.is-shown .add-vehicle-lane.is-prep .add-vehicle-choice { animation-delay: 0.18s; }
 
 .add-vehicle-modal.is-shown .add-vehicle-mark {

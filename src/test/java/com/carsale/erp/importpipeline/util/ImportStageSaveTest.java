@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.Collections;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -36,6 +37,11 @@ class ImportStageSaveTest {
     private PipelineStageService pipelineStageService;
     @Mock
     private RedirectAttributes redirectAttributes;
+
+    @AfterEach
+    void clearVehicleCreatedHook() {
+        ImportStageSave.onVehicleCreated(null);
+    }
 
     @Test
     void asksForAChassisNumberBeforeCreatingAVehicle() {
@@ -113,6 +119,31 @@ class ImportStageSaveTest {
         verify(customsProgressService).syncVehicleStage("CH-2");
         verify(redirectAttributes).addFlashAttribute("successMessage", "Export certificate saved.");
         assertEquals("redirect:/next", view);
+    }
+
+    @Test
+    void appliesTheIntakePlanWhenALaterStageCreatesTheVehicle() {
+        when(vehicleService.findByChassisNo("CH-4")).thenReturn(null);
+        String[] created = new String[1];
+        ImportStageSave.onVehicleCreated(chassis -> created[0] = chassis);
+
+        ImportStageSave.openExistingOrCreate(
+                "CH-4",
+                "record",
+                redirectAttributes,
+                vehicleService,
+                importProgressService,
+                customsProgressService,
+                pipelineStageService,
+                null,
+                null,
+                () -> {
+                },
+                "Pre-shipment certificate saved.",
+                keys -> "/next"
+        );
+
+        assertEquals("CH-4", created[0]);
     }
 
     @Test

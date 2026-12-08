@@ -11,13 +11,16 @@ import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 
 public class PipelineStageUtils {
 
     private static Function<String, String> selectedPipelinesLookup = chassis -> null;
     private static Function<String, Boolean> stageEnabledLookup = key -> Boolean.TRUE;
+    private static Function<String, Set<String>> skippedStagesLookup = chassis -> Collections.emptySet();
 
     public static void setSelectedPipelinesLookup(Function<String, String> lookup) {
         selectedPipelinesLookup = lookup == null ? chassis -> null : lookup;
@@ -25,6 +28,10 @@ public class PipelineStageUtils {
 
     public static void setStageEnabledLookup(Function<String, Boolean> lookup) {
         stageEnabledLookup = lookup == null ? key -> Boolean.TRUE : lookup;
+    }
+
+    public static void setSkippedStagesLookup(Function<String, Set<String>> lookup) {
+        skippedStagesLookup = lookup == null ? chassis -> Collections.emptySet() : lookup;
     }
 
     public static boolean isStageEnabled(String stageKey) {
@@ -40,6 +47,14 @@ public class PipelineStageUtils {
             return null;
         }
         return selectedPipelinesLookup.apply(chassisNo.trim());
+    }
+
+    public static Set<String> skippedStagesOf(String chassisNo) {
+        if (chassisNo == null || chassisNo.trim().isEmpty()) {
+            return Collections.emptySet();
+        }
+        Set<String> skipped = skippedStagesLookup.apply(chassisNo.trim());
+        return skipped == null ? Collections.emptySet() : skipped;
     }
 
     /**
@@ -130,27 +145,38 @@ public class PipelineStageUtils {
             String currentKey,
             String encoded
     ) {
-        int index = keys.indexOf(currentKey);
-        if (index < keys.size() - 1) {
-            String nextKey = keys.get(index + 1);
-            return viewUrl(viewBase(basePath,encoded), nextKey);
-        } else if (index == keys.size() - 1) {
-            FlowPipeline currentFlowPipeline = FlowPipeline.findPipelineByBasePath(basePath);
-            if (currentFlowPipeline == null) {
-                return viewBase(basePath, encoded);
-            }
-            if (currentFlowPipeline == FlowPipeline.PREP) {
-                return "/yards";
-            }
-            String rawChassis = UriUtils.decode(encoded, StandardCharsets.UTF_8);
-            FlowPipeline nextFlowPipeline = nextSelectedPipeline(
-                    currentFlowPipeline, selectedPipelinesOf(rawChassis));
-            if (nextFlowPipeline == null) {
-                return viewBase(basePath, encoded);
-            }
-            return viewBase(nextFlowPipeline.getCurrentBase(), encoded);
+        if (keys == null || keys.isEmpty()) {
+            return viewBase(basePath, encoded);
         }
-        return viewBase(basePath, encoded);
+        int index = keys.indexOf(currentKey);
+        if (index < 0) {
+            return viewBase(basePath, encoded);
+        }
+        String rawChassis = UriUtils.decode(encoded, StandardCharsets.UTF_8);
+        Set<String> skipped = skippedStagesOf(rawChassis);
+        for (int i = index + 1; i < keys.size(); i++) {
+            String nextKey = keys.get(i);
+            if (nextKey != null && !skipped.contains(nextKey) && isStageEnabled(nextKey)) {
+                return viewUrl(viewBase(basePath, encoded), nextKey);
+            }
+        }
+        return redirectToNextPipeline(basePath, encoded, rawChassis);
+    }
+
+    private static String redirectToNextPipeline(String basePath, String encoded, String rawChassis) {
+        FlowPipeline currentFlowPipeline = FlowPipeline.findPipelineByBasePath(basePath);
+        if (currentFlowPipeline == null) {
+            return viewBase(basePath, encoded);
+        }
+        if (currentFlowPipeline == FlowPipeline.PREP) {
+            return "/yards";
+        }
+        FlowPipeline nextFlowPipeline = nextSelectedPipeline(
+                currentFlowPipeline, selectedPipelinesOf(rawChassis));
+        if (nextFlowPipeline == null) {
+            return viewBase(basePath, encoded);
+        }
+        return viewBase(nextFlowPipeline.getCurrentBase(), encoded);
     }
 
     public static String viewBase(String basePath, String encoded) {
