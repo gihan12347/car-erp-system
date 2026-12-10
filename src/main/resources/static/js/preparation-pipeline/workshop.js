@@ -11,9 +11,11 @@
     function reindex() {
         Array.prototype.forEach.call(cards(), function (card, index) {
             card.setAttribute("data-index", String(index));
-            var num = card.querySelector(".workshop-job-num");
-            if (num) {
-                num.textContent = String(index + 1);
+            var title = card.querySelector(".workshop-job-title");
+            var summary = card.querySelector('input[name$=".jobSummary"]');
+            if (title) {
+                var name = summary ? summary.value.trim() : "";
+                title.textContent = name || ("Job " + (index + 1));
             }
             Array.prototype.forEach.call(card.querySelectorAll("input, select, textarea"), function (field) {
                 if (!field.name) {
@@ -36,6 +38,12 @@
         var card = button.closest(".workshop-job-card");
         if (card) {
             card.parentNode.removeChild(card);
+            reindex();
+        }
+    });
+
+    list.addEventListener("input", function (event) {
+        if (event.target.name && /\.jobSummary$/.test(event.target.name)) {
             reindex();
         }
     });

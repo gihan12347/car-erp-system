@@ -14,7 +14,7 @@
         <article class="panel workshop-job-card" th:each="line, stat : ${workshop.lines}">
             <div class="panel-head">
                 <h2>
-                    Job <span th:text="${stat.count}">1</span>
+                    <span th:text="${#strings.isEmpty(line.jobSummary) ? 'Job ' + stat.count : line.jobSummary}">Job 1</span>
                     <em class="pill rust inspection-job-pill"
                         th:if="${line.inspectionItemKey != null and !#strings.isEmpty(line.inspectionItemKey)}">From inspection</em>
                 </h2>
@@ -26,12 +26,6 @@
                 <label class="span-2">Summary <input type="text" th:value="${line.jobSummary}" readonly class="readonly-field" disabled></label>
                 <label>Started on <input type="date" th:value="${line.startedOn}" readonly class="readonly-field" disabled></label>
                 <label>Completed on <input type="date" th:value="${line.completedOn}" readonly class="readonly-field" disabled></label>
-                <label>Estimated cost
-                    <span class="money-field">
-                        <input type="text" th:value="${line.estimatedCost}" readonly class="readonly-field" disabled>
-                        <span class="money-currency" aria-hidden="true">LKR</span>
-                    </span>
-                </label>
                 <label>Actual cost
                     <span class="money-field">
                         <input type="text" th:value="${line.actualCost}" readonly class="readonly-field" disabled>

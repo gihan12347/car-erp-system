@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${pageTitle} + ' · CAR ERP'">Vehicle · CAR ERP</title>
+    <title th:text="${pageTitle} + ' · ' + (${businessProfile != null and businessProfile.hasName ? businessProfile.name : 'CAR ERP'})">Vehicle · CAR ERP</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

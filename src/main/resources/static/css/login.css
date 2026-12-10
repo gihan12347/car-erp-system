@@ -87,14 +87,25 @@ button, input, select, textarea, optgroup {
     margin-bottom: 72px;
 }
 
-.brand-mark {
+.brand-mark,
+.brand-logo {
     width: 48px;
     height: 48px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.brand-mark {
     display: grid;
     place-items: center;
-    border-radius: 14px;
     background: #c2410c;
     font-size: 20px;
+}
+
+.brand-logo {
+    object-fit: cover;
+    background: #fff;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.82), 0 8px 16px rgba(0, 0, 0, 0.22);
 }
 
 .brand-head strong {

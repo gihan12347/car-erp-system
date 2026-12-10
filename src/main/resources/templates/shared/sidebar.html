@@ -45,9 +45,6 @@
         <a th:href="@{/ready-for-sale}" th:classappend="${activeMenu == 'ready-for-sale'} ? 'is-active' : ''">
             <i class="fa-solid fa-tags"></i><span>Sale</span>
         </a>
-        <a th:href="@{/sold}" th:classappend="${activeMenu == 'sold'} ? 'is-active' : ''">
-            <i class="fa-solid fa-circle-check"></i><span>Sold</span>
-        </a>
         <a th:href="@{/configuration}"
            th:classappend="${activeMenu == 'configuration' or activeMenu == 'settings' or activeMenu == 'stages' or activeMenu == 'inspection-items' or activeMenu == 'yard-bays' or activeMenu == 'sale-locations'} ? 'is-active' : ''">
             <i class="fa-solid fa-sliders"></i><span>Configuration</span>
@@ -65,9 +62,9 @@
             <span class="user-meta">
                 <strong sec:authentication="principal.fullName">Gihan</strong>
                 <small>
-                    <th:block th:each="role, iter : ${#authentication.principal.user.roles}">
-                        <span th:text="${role.name.displayName}">Admin</span><th:block th:if="${!iter.last}"> · </th:block>
-                    </th:block>
+                    <span sec:authorize="hasRole('SUPER_ADMIN')">Super Admin</span>
+                    <span sec:authorize="hasRole('ADMIN') and !hasRole('SUPER_ADMIN')">Admin</span>
+                    <span sec:authorize="!hasRole('ADMIN') and !hasRole('SUPER_ADMIN')">User</span>
                 </small>
             </span>
             <i class="fa-solid fa-chevron-down"></i>

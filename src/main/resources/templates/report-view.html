@@ -58,7 +58,7 @@
                 <section class="report-sheet" aria-label="Generated report">
                     <header class="report-letterhead">
                         <div>
-                            <strong>CAR ERP</strong>
+                            <strong th:text="${businessProfile != null and businessProfile.hasName ? businessProfile.name : 'CAR ERP'}">CAR ERP</strong>
                             <span>Import · Clearance · Preparation · Sale</span>
                         </div>
                         <div class="report-letterhead-meta">

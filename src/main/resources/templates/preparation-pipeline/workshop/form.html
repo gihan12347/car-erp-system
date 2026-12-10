@@ -42,7 +42,8 @@
                     <article class="panel workshop-job-card" th:each="line, stat : *{lines}" th:data-index="${stat.index}">
                         <div class="panel-head workshop-job-head">
                             <h2>
-                                Job <span class="workshop-job-num" th:text="${stat.count}">1</span>
+                                <span class="workshop-job-title"
+                                      th:text="${#strings.isEmpty(line.jobSummary) ? 'Job ' + stat.count : line.jobSummary}">Job 1</span>
                                 <em class="pill rust inspection-job-pill"
                                     th:if="${line.inspectionItemKey != null and !#strings.isEmpty(line.inspectionItemKey)}">From inspection</em>
                             </h2>
@@ -74,13 +75,6 @@
                             <label>Labour hours
                                 <input type="text" th:field="*{lines[__${stat.index}__].laborHours}">
                             </label>
-                            <label>Estimated cost
-                                <span class="money-field">
-                                    <input type="text" th:field="*{lines[__${stat.index}__].estimatedCost}"
-                                           inputmode="decimal" autocomplete="off" placeholder="0.00">
-                                    <span class="money-currency" aria-hidden="true">LKR</span>
-                                </span>
-                            </label>
                             <label>Actual cost
                                 <span class="money-field">
                                     <input type="text" th:field="*{lines[__${stat.index}__].actualCost}"
@@ -107,6 +101,6 @@
 </div>
 
 <script th:src="@{/js/shared/app.js(v=20260905k)}"></script>
-<script th:src="@{/js/preparation-pipeline/workshop.js(v=20260920a)}"></script>
+<script th:src="@{/js/preparation-pipeline/workshop.js(v=20261210b)}"></script>
 </body>
 </html>

@@ -331,7 +331,7 @@ public class DashboardService {
         metrics.add(new Metric("In workshop", String.valueOf(preparationCount), workshopHint, "/workshop-yard?status=open", "is-orange", "fa-wrench"));
         metrics.add(new Metric("Customs", String.valueOf(customsCount), customsHint, "/customs?status=open", "is-gold", "fa-file-invoice"));
         metrics.add(new Metric("Import", String.valueOf(importCount), importHint, "/import?status=open", "is-red", "fa-ship"));
-        metrics.add(new Metric("Sold", String.valueOf(soldCount), soldHint, "/reports?section=sold", "is-slate", "fa-flag-checkered"));
+        metrics.add(new Metric("Sold", String.valueOf(soldCount), soldHint, "/sold", "is-slate", "fa-flag-checkered"));
 
         List<Stage> stages = new ArrayList<Stage>();
         stages.add(stage("Import", importCount, periodTotal, "/import", "rust"));
@@ -339,7 +339,7 @@ public class DashboardService {
         stages.add(stage("Preparation", preparationCount, periodTotal, "/workshop-yard", "sea"));
         stages.add(stage("Ready", readyCount, periodTotal, "/reports?section=ready", "sky"));
         stages.add(stage("Listed", listedCount, periodTotal, "/reports?section=listed", "violet"));
-        stages.add(stage("Sold", soldCount, periodTotal, "/reports?section=sold", "leaf"));
+        stages.add(stage("Sold", soldCount, periodTotal, "/sold", "leaf"));
 
         List<MoneyLine> moneyLines = new ArrayList<MoneyLine>();
         moneyLines.add(new MoneyLine("Stock at total cost", anyStockCost ? money(stockCost) : "—", ""));
