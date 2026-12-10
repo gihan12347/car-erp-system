@@ -7,55 +7,33 @@
         <i class="fa-solid fa-tags"></i>
         <strong>No sale yet</strong>
         <p>Upload the front and back of the buyer's identity card, then enter the selling price and selling date.</p>
-        <div class="import-view-actions">
-            <a th:if="${stageNav != null and stageNav.prevUrl != null}"
-               th:href="${stageNav.prevUrl}"
-               class="panel-btn ghost import-form-submit">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-            </a>
-            <a th:href="@{/sell/{c}(c=${vehicle.chassisNo}, hub=1)}" class="panel-btn import-form-submit">Start sale</a>
-        </div>
+        <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
     </div>
 
     <div th:if="${listing != null}">
         <article class="panel">
             <div class="panel-head"><h2>Buyer</h2></div>
             <div class="field-grid">
-                <label>Front <input type="text" th:value="${listing.buyerDocumentOriginalName}" readonly class="readonly-field"></label>
-                <label>Back <input type="text" th:value="${listing.buyerBackDocumentOriginalName}" readonly class="readonly-field"></label>
-                <label class="span-2">Full name <input type="text" th:value="${listing.buyerFullName}" readonly class="readonly-field"></label>
-                <label>NIC number <input type="text" th:value="${listing.buyerNicNo}" readonly class="readonly-field"></label>
-                <label>Date of birth <input type="date" class="native-date readonly-field" th:value="${listing.buyerDateOfBirthIso}" readonly></label>
-                <label class="span-2">Address <textarea th:text="${listing.buyerAddress}" readonly class="readonly-field" rows="3"></textarea></label>
+                <label>Front <input type="text" th:value="${listing.buyerDocumentOriginalName}" readonly class="readonly-field" disabled></label>
+                <label>Back <input type="text" th:value="${listing.buyerBackDocumentOriginalName}" readonly class="readonly-field" disabled></label>
+                <label class="span-2">Full name <input type="text" th:value="${listing.buyerFullName}" readonly class="readonly-field" disabled></label>
+                <label>NIC number <input type="text" th:value="${listing.buyerNicNo}" readonly class="readonly-field" disabled></label>
+                <label>Date of birth <input type="date" class="native-date readonly-field" th:value="${listing.buyerDateOfBirthIso}" readonly disabled></label>
+                <label class="span-2">Address <textarea th:text="${listing.buyerAddress}" readonly class="readonly-field" rows="3" disabled></textarea></label>
             </div>
         </article>
         <article class="panel">
             <div class="panel-head"><h2>Sale</h2></div>
             <div class="field-grid">
-                <label>Actual price <input type="text" th:value="${listing.actualPrice}" readonly class="readonly-field"></label>
-                <label>Asking price <input type="text" th:value="${listing.askingPrice}" readonly class="readonly-field"></label>
-                <label>Selling date <input type="date" class="native-date readonly-field" th:value="${listing.listedOnIso}" readonly></label>
-                <label>Sale <input type="text" th:value="${listing.saleCode}" readonly class="readonly-field"></label>
-                <label>Location <input type="text" th:value="${listing.saleLocation}" readonly class="readonly-field"></label>
-                <label>Sold <input type="text" th:value="${listing.sold ? 'Yes' : 'No'}" readonly class="readonly-field"></label>
+                <label>Actual price <input type="text" th:value="${listing.actualPrice}" readonly class="readonly-field" disabled></label>
+                <label>Asking price <input type="text" th:value="${listing.askingPrice}" readonly class="readonly-field" disabled></label>
+                <label>Selling date <input type="date" class="native-date readonly-field" th:value="${listing.listedOnIso}" readonly disabled></label>
+                <label>Sale <input type="text" th:value="${listing.saleCode}" readonly class="readonly-field" disabled></label>
+                <label>Location <input type="text" th:value="${listing.saleLocation}" readonly class="readonly-field" disabled></label>
+                <label>Sold <input type="text" th:value="${listing.sold ? 'Yes' : 'No'}" readonly class="readonly-field" disabled></label>
             </div>
         </article>
-        <div class="import-view-actions">
-            <a th:if="${stageNav != null and stageNav.prevUrl != null}"
-               th:href="${stageNav.prevUrl}"
-               class="panel-btn ghost import-form-submit">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-            </a>
-            <a th:href="@{/sell/{c}(c=${vehicle.chassisNo}, hub=1)}" class="panel-btn import-form-submit">Edit sale</a>
-            <a th:if="${listingReady and stageNav != null and stageNav.nextUrl != null}"
-               th:href="${stageNav.nextUrl}"
-               class="panel-btn import-form-submit">
-                <span th:text="${stageNav.nextLabel}">Continue registration</span>
-                <i class="fa-solid fa-chevron-right"></i>
-            </a>
-        </div>
+        <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
     </div>
 </section>
 

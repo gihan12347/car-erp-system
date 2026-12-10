@@ -46,14 +46,11 @@
 
             <article class="panel import-panel">
                 <div class="table-wrap is-fit" th:if="${rows != null and !rows.isEmpty()}">
-                    <table class="pipeline-table is-flow is-import is-compact">
+                    <table class="pipeline-table is-flow is-import">
                         <thead>
                         <tr>
                             <th class="pipeline-vehicle-col">
                                 <span class="import-th"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5 7 8h10l3 8.5"/><path d="M6 16.5h12"/><circle cx="8" cy="17.2" r="1.2"/><circle cx="16" cy="17.2" r="1.2"/></svg> Vehicle</span>
-                            </th>
-                            <th class="pipeline-chassis-col">
-                                <span class="import-th"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/></svg> Chassis</span>
                             </th>
                             <th>
                                 <span class="import-th"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg> Pipeline</span>
@@ -72,14 +69,7 @@
                                      photosHref=@{/registered/{c}/photos(c=${row.vehicle.chassisNo})},
                                      ownerHref=@{/registered/{c}/owner(c=${row.vehicle.chassisNo})}"
                             th:classappend="${row.complete} ? ' pipeline-row-complete' : ''">
-                            <td class="pipeline-vehicle-cell">
-                                <strong th:text="${row.vehicle.model != null ? row.vehicle.model : '—'}"
-                                        th:title="${row.vehicle.model}">Toyota Aqua</strong>
-                                <div class="muted" th:text="${row.vehicle.stockNo != null ? row.vehicle.stockNo : ''}">V0001</div>
-                            </td>
-                            <td class="pipeline-chassis-cell">
-                                <a th:replace="shared/chassis-link :: chassisLink(${row.vehicle.chassisNo})">TRJ250-0025161</a>
-                            </td>
+                            <td th:replace="shared/vehicle-identity :: cell(${row.vehicle})"></td>
                             <td class="list-pipeline-cell">
                                 <div class="list-pipeline"
                                      data-pipeline-flow

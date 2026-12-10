@@ -1,6 +1,7 @@
 package com.carsale.erp.customspipeline.service;
 
 import com.carsale.erp.customspipeline.model.CustomsDocument;
+import com.carsale.erp.importpipeline.util.VehicleFacts;
 import com.carsale.erp.customspipeline.repository.CustomsDocumentRepository;
 import com.carsale.erp.shared.document.SheetDocumentStorageService;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,8 @@ import org.springframework.beans.BeanWrapper;
 import org.springframework.beans.BeanWrapperImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import javax.persistence.EntityManager;
 
 import com.carsale.erp.shared.utils.Utils;
 import com.carsale.erp.shared.vehicle.Vehicle;
@@ -58,6 +61,7 @@ public class CustomsDocumentService {
     private final VehicleRepository vehicleRepository;
     private final CustomsDocumentRepository customsDocumentRepository;
     private final SheetDocumentStorageService documentStorageService;
+    private final EntityManager entityManager;
 
     public CustomsDocument findByChassisNo(String chassisNo) {
         return Utils.findByChassisNo(chassisNo, customsDocumentRepository, null);
@@ -74,6 +78,12 @@ public class CustomsDocumentService {
             record.setChassisNo(chassisNo);
             prefillFromVehicle(record, vehicle);
         }
+        // Shared fields are painted for the form only. Detach so viewing a customs
+        // page does not write those values back onto the stored certificate.
+        if (entityManager.contains(record)) {
+            entityManager.detach(record);
+        }
+        VehicleFacts.paintOdometer(record, vehicle);
         return record;
     }
 
@@ -140,6 +150,7 @@ public class CustomsDocumentService {
         }
         copyOdometerFields(incoming, existing);
         existing.setChassisNo(incoming.getChassisNo().trim());
+        VehicleFacts.captureOdometer(vehicle, incoming);
         customsDocumentRepository.save(existing);
         applyOdometerToAuctionLot(existing, vehicle);
         vehicleRepository.save(vehicle);

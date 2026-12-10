@@ -175,7 +175,10 @@
                                 <td>
                                     <a th:replace="shared/chassis-link :: chassisLink(${card.vehicle.chassisNo})">A202A-0082833</a>
                                 </td>
-                                <td th:text="${card.makeModel}">Toyota Raize</td>
+                                <td>
+                                    <span th:text="${card.makeModel}">Toyota Raize</span>
+                                    <div th:replace="shared/vehicle-facts :: facts(${card.vehicle})"></div>
+                                </td>
                                 <td>
                                     <em class="pill" th:classappend="${card.statusTone}" th:text="${card.statusLabel}">Unregistered</em>
                                 </td>

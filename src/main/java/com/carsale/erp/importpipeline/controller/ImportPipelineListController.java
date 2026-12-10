@@ -2,6 +2,7 @@ package com.carsale.erp.importpipeline.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.carsale.erp.customspipeline.service.CustomsDocumentService;
 import com.carsale.erp.importpipeline.service.CertificateOfInspectionService;
@@ -33,6 +34,7 @@ import com.carsale.erp.shared.vehicle.VehicleIntake;
 import com.carsale.erp.shared.vehicle.VehicleStage;
 import com.carsale.erp.shared.dto.ImportProgress;
 import com.carsale.erp.shared.service.PipelineStageService;
+import com.carsale.erp.report.ReportService;
 import com.carsale.erp.shared.vehicle.VehicleService;
 import com.carsale.erp.shared.web.ListPaging;
 
@@ -51,21 +53,27 @@ public class ImportPipelineListController {
     private final ExportCertificateService exportCertificateService;
     private final GradeSearchService gradeSearchService;
     private final VehiclePhotoService vehiclePhotoService;
+    private final ReportService reportService;
 
     @GetMapping("/import")
     public String list(
             @RequestParam(value = "q", required = false) String query,
+            @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "page", required = false) String page,
             Model model
     ) {
+        String selected = pipelineStatus(status);
         List<Vehicle> vehicles = vehicleService.search(query);
         List<ImportListRow> rows = new ArrayList<>();
         for (Vehicle vehicle : vehicles) {
             if (vehicle.getIntake() == VehicleIntake.LOCAL_REGISTERED) {
                 continue;
             }
-            ImportProgress status = importProgressService.progressFor(vehicle);
-            rows.add(new ImportListRow(vehicle, status));
+            ImportProgress progress = importProgressService.progressFor(vehicle);
+            if (!matchesPipelineStatus(selected, ReportService.IMPORT.equals(reportService.placeOf(vehicle)), progress.isPipelineCompleted())) {
+                continue;
+            }
+            rows.add(new ImportListRow(vehicle, progress));
         }
         model.addAttribute("pageTitle", "Import pipeline");
         model.addAttribute("activeMenu", "import");
@@ -73,7 +81,29 @@ public class ImportPipelineListController {
         model.addAttribute("importStages", pipelineStageService.list(PipelineStageService.FLOW_IMPORT));
         model.addAttribute("importKeys", pipelineStageService.keys(PipelineStageService.FLOW_IMPORT));
         model.addAttribute("searchQuery", query == null ? "" : query.trim());
+        model.addAttribute("status", selected);
         return "import-pipeline/list";
+    }
+
+    static String pipelineStatus(String status) {
+        if (status == null) {
+            return "";
+        }
+        String value = status.trim().toLowerCase(Locale.ROOT);
+        if ("open".equals(value) || "forward".equals(value)) {
+            return value;
+        }
+        return "";
+    }
+
+    static boolean matchesPipelineStatus(String selected, boolean inStage, boolean movedOn) {
+        if ("open".equals(selected)) {
+            return inStage;
+        }
+        if ("forward".equals(selected)) {
+            return movedOn;
+        }
+        return true;
     }
 
     @PostMapping("/import/{chassisNo}/skip")
@@ -105,7 +135,7 @@ public class ImportPipelineListController {
     public String delete(@PathVariable String chassisNo, RedirectAttributes redirectAttributes) {
         if (vehicleService.deleteFromFlow(chassisNo, PipelineStageService.FLOW_IMPORT)) {
             redirectAttributes.addFlashAttribute("notice",
-                    "Import data deleted. Later pipeline data was also removed.");
+                    "Vehicle deleted. Its extra costs and pipeline data were also removed.");
         } else {
             redirectAttributes.addFlashAttribute("error", "Could not delete import data.");
         }
@@ -132,6 +162,12 @@ public class ImportPipelineListController {
 
         List<PipelineStage> importKeys = pipelineStageService.list(PipelineStageService.FLOW_IMPORT);
         String stageKey = PipelineStageUtils.stageKeyAt(importKeys, stageIndex);
+        if (stageKey != null && PipelineStageUtils.isIncomplete(stageKey, importStatus)) {
+            String editUrl = PipelineStageService.editUrlFor(PipelineStageUtils.encode(chassisNo), stageKey);
+            if (editUrl != null) {
+                return "redirect:" + editUrl;
+            }
+        }
         NavLinks nav = PipelineStageService.viewLinks(chassisNo, stageIndex, importStatus, importKeys, FlowPipeline.IMPORT);
         model.addAttribute("pageTitle", nav.getStageLabel());
         model.addAttribute("activeMenu", "import");

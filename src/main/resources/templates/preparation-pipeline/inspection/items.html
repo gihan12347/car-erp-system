@@ -63,7 +63,9 @@
                             </form>
                             <form method="post" th:action="@{/inspection-items/{id}/delete(id=${item.id})}"
                                   class="inspection-delete-form"
-                                  onsubmit="return confirm('Remove this inspection item? Existing vehicle results are kept.');">
+                                  data-confirm="Remove this inspection item? Existing vehicle results are kept."
+                                  data-confirm-title="Remove inspection item"
+                                  data-confirm-action="Remove">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                 <button type="submit" class="inspection-icon-btn delete" title="Delete item"
                                         aria-label="Delete item">

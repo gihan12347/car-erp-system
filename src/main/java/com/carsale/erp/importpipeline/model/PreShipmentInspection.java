@@ -8,6 +8,7 @@ import javax.persistence.Entity;
 import javax.persistence.Id;
 import javax.persistence.Lob;
 import javax.persistence.Table;
+import javax.persistence.Transient;
 
 @Setter
 @Getter
@@ -78,10 +79,10 @@ public class PreShipmentInspection {
     @Column(length = 80)
     private String vehicleType;
 
-    @Column(length = 80)
+    @Transient
     private String make;
 
-    @Column(length = 80)
+    @Transient
     private String model;
 
     @Column(length = 120)
@@ -93,20 +94,35 @@ public class PreShipmentInspection {
     @Column(length = 40)
     private String preshipAuctionGrade;
 
-    @Column(length = 80)
+    @Transient
     private String bodyColour;
 
-    @Column(length = 40)
+    @Transient
     private String fuelType;
 
-    @Column(length = 40)
+    @Transient
     private String firstRegistration;
 
     @Column(length = 40)
     private String inspectionMileage;
 
-    @Column(length = 40)
+    @Transient
     private String engineCapacity;
+
+    @Transient
+    private String seatingCapacity;
+
+    @Transient
+    private String lengthCm;
+
+    @Transient
+    private String widthCm;
+
+    @Transient
+    private String heightCm;
+
+    @Transient
+    private String grade;
 
     @Column(length = 80)
     private String engineModel;

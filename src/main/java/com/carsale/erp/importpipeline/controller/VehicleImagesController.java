@@ -91,7 +91,9 @@ public class VehicleImagesController {
                     }
                 },
                 null,
-                () -> photoService.attachPending(trimmed, storedNames, originalNames, contentTypes),
+                () -> {
+                    photoService.attachPending(trimmed, storedNames, originalNames, contentTypes);
+                },
                 "Vehicle images saved.",
                 keys -> ImportStageUrls.redirectAfterPhotosSave(trimmed, keys)
         );

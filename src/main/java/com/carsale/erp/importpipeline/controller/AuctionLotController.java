@@ -298,7 +298,7 @@ public class AuctionLotController {
     @PostMapping("/{chassisNo}/delete")
     public String delete(@PathVariable String chassisNo, RedirectAttributes redirectAttributes) {
         if (vehicleService.delete(chassisNo)) {
-            redirectAttributes.addFlashAttribute("notice", "Vehicle and later pipeline data deleted.");
+            redirectAttributes.addFlashAttribute("notice", "Vehicle deleted. Its extra costs and pipeline data were also removed.");
         } else {
             redirectAttributes.addFlashAttribute("error", "Could not delete auction lot.");
         }

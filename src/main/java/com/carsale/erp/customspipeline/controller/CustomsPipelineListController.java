@@ -2,6 +2,7 @@ package com.carsale.erp.customspipeline.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.carsale.erp.customspipeline.service.CustomsProgressService;
 import com.carsale.erp.customspipeline.service.CustomsDocumentService;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import com.carsale.erp.report.ReportService;
 import com.carsale.erp.shared.vehicle.Vehicle;
 import com.carsale.erp.shared.dto.CustomsProgress;
 import com.carsale.erp.shared.vehicle.VehicleService;
@@ -34,17 +36,24 @@ public class CustomsPipelineListController {
     private final CustomsProgressService customsProgressService;
     private final CustomsDocumentService customsDocumentService;
     private final PipelineStageService pipelineStageService;
+    private final ReportService reportService;
 
     @GetMapping("/customs")
     public String list(
             @RequestParam(value = "q", required = false) String query,
+            @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "page", required = false) String page,
             Model model
     ) {
+        String selected = pipelineStatus(status);
         List<Vehicle> vehicles = customsProgressService.listEligible(query);
         List<CustomsListRow> rows = new ArrayList<>();
         for (Vehicle vehicle : vehicles) {
-            rows.add(new CustomsListRow(vehicle, customsProgressService.progressFor(vehicle)));
+            CustomsProgress progress = customsProgressService.progressFor(vehicle);
+            if (!matchesPipelineStatus(selected, ReportService.CUSTOMS.equals(reportService.placeOf(vehicle)), progress.isPipelineCompleted())) {
+                continue;
+            }
+            rows.add(new CustomsListRow(vehicle, progress));
         }
         model.addAttribute("pageTitle", "Customs clearance pipeline");
         model.addAttribute("activeMenu", "customs");
@@ -52,7 +61,29 @@ public class CustomsPipelineListController {
         model.addAttribute("pipelineStages", pipelineStageService.list(PipelineStageService.FLOW_CUSTOMS));
         model.addAttribute("pipelineKeys", pipelineStageService.keys(PipelineStageService.FLOW_CUSTOMS));
         model.addAttribute("searchQuery", query == null ? "" : query.trim());
+        model.addAttribute("status", selected);
         return "customs-pipeline/list";
+    }
+
+    private static String pipelineStatus(String status) {
+        if (status == null) {
+            return "";
+        }
+        String value = status.trim().toLowerCase(Locale.ROOT);
+        if ("open".equals(value) || "forward".equals(value)) {
+            return value;
+        }
+        return "";
+    }
+
+    private static boolean matchesPipelineStatus(String selected, boolean inStage, boolean movedOn) {
+        if ("open".equals(selected)) {
+            return inStage;
+        }
+        if ("forward".equals(selected)) {
+            return movedOn;
+        }
+        return true;
     }
 
     @PostMapping("/customs/{chassisNo}/skip")
@@ -81,7 +112,7 @@ public class CustomsPipelineListController {
     public String delete(@PathVariable String chassisNo, RedirectAttributes redirectAttributes) {
         if (vehicleService.deleteFromFlow(chassisNo, PipelineStageService.FLOW_CUSTOMS)) {
             redirectAttributes.addFlashAttribute("notice",
-                    "Customs clearance data deleted. Preparation and sale pipeline data were also removed.");
+                    "Vehicle deleted. Its extra costs and pipeline data were also removed.");
         } else {
             redirectAttributes.addFlashAttribute("error", "Could not delete customs clearance data.");
         }
@@ -127,12 +158,11 @@ public class CustomsPipelineListController {
         if (stageKey == null) {
             return "redirect:/customs";
         }
-
-        if (customsDocumentService.findByChassisNo(chassisNo) == null) {
-            return "redirect:" + PipelineStageService.editUrlFor(
-                    PipelineStageUtils.encode(chassisNo),
-                    stageKey
-            );
+        if (PipelineStageUtils.isIncomplete(stageKey, status)) {
+            String editUrl = PipelineStageService.editUrlFor(PipelineStageUtils.encode(chassisNo), stageKey);
+            if (editUrl != null) {
+                return "redirect:" + editUrl;
+            }
         }
         NavLinks nav = PipelineStageService.viewLinks(chassisNo, stageIndex, status, importKeys, FlowPipeline.CUSTOMS);
         model.addAttribute("pageTitle", nav.getStageLabel());

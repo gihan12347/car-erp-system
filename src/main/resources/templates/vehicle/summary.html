@@ -21,6 +21,28 @@
                     <div class="summary-kicker">
                         <em class="pill sea" th:text="${summary.stageLabel}">Sale</em>
                         <span th:if="${summary.stockNo != null}" class="summary-stock" th:text="${summary.stockNo}">V0001</span>
+                        <div class="summary-share"
+                             th:with="shareable=${@vehicleShareService.isShareable(summary.vehicle)},
+                                      token=${shareToken != null ? shareToken : @vehicleShareService.activeToken(summary.vehicle.chassisNo)}">
+                            <form th:if="${shareable}" id="shareVehicleForm" method="post"
+                                  th:action="@{/vehicle/{chassis}/share(chassis=${summary.vehicle.chassisNo})}">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <input type="hidden" name="returnTo" th:value="${#request.requestURI}">
+                                <button type="submit" class="summary-share-btn" id="shareVehicleButton">
+                                    <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+                                    <span>Share vehicle details</span>
+                                </button>
+                                <input type="hidden" id="shareVehicleUrl"
+                                       th:value="${token != null ? @vehicleShareService.publicUrl(#request, token) : ''}">
+                                <p class="summary-share-note is-error" id="shareVehicleError"
+                                   th:text="${shareError}" th:hidden="${shareError == null}"></p>
+                            </form>
+                            <button th:unless="${shareable}" type="button" class="summary-share-btn" disabled>
+                                <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
+                                Share vehicle details
+                            </button>
+                            <p class="summary-share-note is-ok" th:if="${shareNotice}" th:text="${shareNotice}"></p>
+                        </div>
                     </div>
                     <h1 th:text="${summary.title}">2020 Toyota Aqua</h1>
                     <p class="summary-chassis">
@@ -35,32 +57,6 @@
                     </ul>
                 </div>
                 <div class="summary-hero-side">
-                    <div class="summary-share"
-                         th:with="shareable=${@vehicleShareService.isShareable(summary.vehicle)},
-                                  token=${shareToken != null ? shareToken : @vehicleShareService.activeToken(summary.vehicle.chassisNo)}">
-                        <form th:if="${shareable}" id="shareVehicleForm" method="post"
-                              th:action="@{/vehicle/{chassis}/share(chassis=${summary.vehicle.chassisNo})}">
-                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                            <input type="hidden" name="returnTo" th:value="${#request.requestURI}">
-                            <button type="submit" class="summary-share-btn" id="shareVehicleButton">
-                                <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
-                                <span>Share vehicle details</span>
-                            </button>
-                            <input type="hidden" id="shareVehicleUrl"
-                                   th:value="${token != null ? @vehicleShareService.publicUrl(#request, token) : ''}">
-                            <p class="summary-share-note is-error" id="shareVehicleError"
-                               th:text="${shareError}" th:hidden="${shareError == null}"></p>
-                        </form>
-                        <button th:unless="${shareable}" type="button" class="summary-share-btn" disabled
-                                title="This vehicle must reach Sales Ready status before it can be shared.">
-                            <i class="fa-solid fa-share-nodes" aria-hidden="true"></i>
-                            Share vehicle details
-                        </button>
-                        <p class="summary-share-hint" th:unless="${shareable}">
-                            This vehicle must reach Sales Ready status before it can be shared.
-                        </p>
-                        <p class="summary-share-note is-ok" th:if="${shareNotice}" th:text="${shareNotice}"></p>
-                    </div>
                 <div class="summary-meters">
                     <div class="summary-meter">
                         <span>Documents</span>
@@ -290,11 +286,11 @@
                         </section>
                     </article>
 
-                    <article class="panel summary-block" th:if="${!summary.specs.isEmpty()}">
+                    <article class="panel summary-block">
                         <div class="summary-block-head">
                             <div>
                                 <h2>Vehicle</h2>
-                                <p>Specification for this vehicle.</p>
+                                <p>Shared details. A later import stage can replace any of these.</p>
                             </div>
                         </div>
                         <dl class="summary-specs">

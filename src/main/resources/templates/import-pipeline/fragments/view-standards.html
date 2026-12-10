@@ -11,21 +11,7 @@
         <i class="fa-solid fa-file-circle-check"></i>
         <strong>Standards certificate not uploaded yet</strong>
         <p>Upload the emission and safety standards certificate to view the extracted details.</p>
-        <div class="import-view-actions">
-            <a th:if="${stageNav != null and stageNav.prevUrl != null}"
-               th:href="${stageNav.prevUrl}"
-               class="panel-btn ghost import-form-submit">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-            </a>
-            <a th:href="@{/standards/{c}(c=${vehicle.chassisNo})}" class="panel-btn import-form-submit">Upload standards certificate</a>
-            <a th:if="${stageNav != null and stageNav.nextUrl != null}"
-               th:href="${stageNav.nextUrl}"
-               class="panel-btn ghost import-form-submit">
-                <span th:text="${stageNav.nextLabel}">Next · Customs declaration(CUSDEC)</span>
-                <i class="fa-solid fa-chevron-right"></i>
-            </a>
-        </div>
+        <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
     </div>
 
     <th:block th:if="${certificate != null and hasDoc}">
@@ -54,15 +40,15 @@
                 <article class="panel">
                     <div class="panel-head"><h2>Emission standards</h2></div>
                     <div class="field-grid">
-                        <label>CO (g/km) <input type="text" th:value="${certificate.emissionCo}" readonly class="readonly-field"></label>
-                        <label>NMHC (g/km) <input type="text" th:value="${certificate.emissionNmhc}" readonly class="readonly-field"></label>
-                        <label>NOx (g/km) <input type="text" th:value="${certificate.emissionNox}" readonly class="readonly-field"></label>
-                        <label>PM (g/km) <input type="text" th:value="${certificate.emissionPm}" readonly class="readonly-field"></label>
-                        <label>HC <input type="text" th:value="${certificate.emissionHc}" readonly class="readonly-field"></label>
-                        <label>HC+NOx <input type="text" th:value="${certificate.emissionHcNox}" readonly class="readonly-field"></label>
-                        <label>THC <input type="text" th:value="${certificate.emissionThc}" readonly class="readonly-field"></label>
-                        <label>CH4 <input type="text" th:value="${certificate.emissionCh4}" readonly class="readonly-field"></label>
-                        <label>Smoke <input type="text" th:value="${certificate.emissionSmoke}" readonly class="readonly-field"></label>
+                        <label>CO (g/km) <input type="text" th:value="${certificate.emissionCo}" readonly class="readonly-field" disabled></label>
+                        <label>NMHC (g/km) <input type="text" th:value="${certificate.emissionNmhc}" readonly class="readonly-field" disabled></label>
+                        <label>NOx (g/km) <input type="text" th:value="${certificate.emissionNox}" readonly class="readonly-field" disabled></label>
+                        <label>PM (g/km) <input type="text" th:value="${certificate.emissionPm}" readonly class="readonly-field" disabled></label>
+                        <label>HC <input type="text" th:value="${certificate.emissionHc}" readonly class="readonly-field" disabled></label>
+                        <label>HC+NOx <input type="text" th:value="${certificate.emissionHcNox}" readonly class="readonly-field" disabled></label>
+                        <label>THC <input type="text" th:value="${certificate.emissionThc}" readonly class="readonly-field" disabled></label>
+                        <label>CH4 <input type="text" th:value="${certificate.emissionCh4}" readonly class="readonly-field" disabled></label>
+                        <label>Smoke <input type="text" th:value="${certificate.emissionSmoke}" readonly class="readonly-field" disabled></label>
                     </div>
                 </article>
 
@@ -95,21 +81,7 @@
                 </article>
             </div>
         </div>
-        <div class="import-view-actions">
-            <a th:if="${stageNav != null and stageNav.prevUrl != null}"
-               th:href="${stageNav.prevUrl}"
-               class="panel-btn ghost import-form-submit">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-            </a>
-            <a th:href="@{/standards/{c}(c=${vehicle.chassisNo})}" class="panel-btn ghost import-form-submit">Edit certificate</a>
-            <a th:if="${stageNav != null and stageNav.nextUrl != null}"
-               th:href="${stageNav.nextUrl}"
-               class="panel-btn import-form-submit">
-                <span th:text="${stageNav.nextLabel}">Next · Customs declaration(CUSDEC)</span>
-                <i class="fa-solid fa-chevron-right"></i>
-            </a>
-        </div>
+        <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
     </th:block>
 </section>
 

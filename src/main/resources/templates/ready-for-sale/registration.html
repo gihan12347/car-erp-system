@@ -115,7 +115,7 @@
                             <div class="import-view-actions">
                                 <a th:href="@{/ready-for-sale/{s}/{c}(s=${saleCode}, c=${vehicle.chassisNo})}"
                                    class="panel-btn ghost import-form-submit">Back</a>
-                                <button type="submit" class="panel-btn import-form-submit">Save registration</button>
+                                <button type="submit" class="panel-btn import-form-submit">Save and update</button>
                                 <button th:replace="import-pipeline/fragments/form-actions :: pipelineSkip('registration', '/ready-for-sale/')"></button>
                             </div>
                         </article>

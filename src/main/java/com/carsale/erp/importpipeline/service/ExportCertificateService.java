@@ -2,6 +2,7 @@ package com.carsale.erp.importpipeline.service;
 
 import com.carsale.erp.importpipeline.model.ExportCertificate;
 import com.carsale.erp.importpipeline.repository.ExportCertificateRepository;
+import com.carsale.erp.importpipeline.util.VehicleFacts;
 import com.carsale.erp.shared.document.SheetDocumentStorageService;
 import com.carsale.erp.shared.document.document.ExportCertificateParser;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +21,10 @@ public class ExportCertificateService {
     private final SheetDocumentStorageService documentStorageService;
 
     public ExportCertificate findByChassisNo(String chassisNo) {
-        return Utils.findByChassisNo(chassisNo, certificateRepository, this::formatDisplayDates);
+        ExportCertificate record = Utils.findByChassisNo(chassisNo, certificateRepository, this::formatDisplayDates);
+        paint(record);
+        formatDisplayDates(record);
+        return record;
     }
 
     public ExportCertificate prepareForm(String chassisNo) {
@@ -32,8 +36,8 @@ public class ExportCertificateService {
         if (record == null) {
             record = new ExportCertificate();
             record.setChassisNo(chassisNo);
-            prefillFromVehicle(record, vehicle);
         }
+        VehicleFacts.paintExport(record, vehicle);
         formatDisplayDates(record);
         return record;
     }
@@ -77,14 +81,10 @@ public class ExportCertificateService {
         } else {
             existing = incoming;
             existing.setChassisNo(incoming.getChassisNo().trim());
-            if (existing.getMake() == null) {
-                prefillFromVehicle(existing, vehicle);
-                copyFields(incoming, existing);
-            }
         }
+        VehicleFacts.captureExport(vehicle, incoming);
         formatDisplayDates(existing);
         ExportCertificate saved = certificateRepository.save(existing);
-        applyToAuctionLot(saved, vehicle);
         vehicleRepository.save(vehicle);
         return saved;
     }
@@ -98,39 +98,12 @@ public class ExportCertificateService {
         incoming.setDocumentContentType(existing.getDocumentContentType());
     }
 
-    private void applyToAuctionLot(ExportCertificate certificate, Vehicle vehicle) {
-        setIfPresent(vehicle::setFuel, certificate.getFuelType(), 40);
-        setIfPresent(vehicle::setSeats, certificate.getSeatingCapacity(), 20);
-        setIfPresent(vehicle::setLengthCm, certificate.getLengthCm(), 10);
-        setIfPresent(vehicle::setWidthCm, certificate.getWidthCm(), 10);
-        setIfPresent(vehicle::setHeightCm, certificate.getHeightCm(), 10);
-    }
-
-    private static void setIfPresent(java.util.function.Consumer<String> setter, String value, int maxLength) {
-        if (value == null) {
+    private void paint(ExportCertificate record) {
+        if (record == null || record.getChassisNo() == null || record.getChassisNo().trim().isEmpty()) {
             return;
         }
-        String trimmed = value.trim();
-        if (trimmed.isEmpty()) {
-            return;
-        }
-        if (trimmed.length() > maxLength) {
-            trimmed = trimmed.substring(0, maxLength);
-        }
-        setter.accept(trimmed);
-    }
-
-    private void prefillFromVehicle(ExportCertificate record, Vehicle vehicle) {
-        setIfBlank(record.getChassisVin(), record::setChassisVin, vehicle.getChassisNo());
-        setIfBlank(record.getMake(), record::setMake, vehicle.getMake());
-        setIfBlank(record.getModel(), record::setModel, vehicle.getModel());
-    }
-
-    private static void setIfBlank(String current, java.util.function.Consumer<String> setter, String value) {
-        if (current != null && !current.trim().isEmpty()) {
-            return;
-        }
-        setIfPresent(setter, value, Integer.MAX_VALUE);
+        vehicleRepository.findById(record.getChassisNo().trim())
+                .ifPresent(vehicle -> VehicleFacts.paintExport(record, vehicle));
     }
 
     private void copyFields(ExportCertificate source, ExportCertificate target) {

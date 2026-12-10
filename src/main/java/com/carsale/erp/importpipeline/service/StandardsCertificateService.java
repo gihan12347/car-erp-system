@@ -32,7 +32,7 @@ public class StandardsCertificateService {
         if (record == null) {
             record = new StandardsCertificate();
             record.setChassisNo(chassisNo);
-            prefillFromVehicle(record, vehicle);
+            record.setChassisVin(vehicle.getChassisNo());
         }
         return record;
     }
@@ -50,10 +50,6 @@ public class StandardsCertificateService {
             throw new IllegalArgumentException("Chassis number is required.");
         }
 
-        Vehicle vehicle = vehicleRepository.findById(incoming.getChassisNo().trim())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Vehicle not found for chassis " + incoming.getChassisNo()));
-
         StandardsCertificate existing = certificateRepository.findById(incoming.getChassisNo().trim()).orElse(null);
         if (existing != null) {
             keepStoredDocument(incoming, existing);
@@ -66,10 +62,6 @@ public class StandardsCertificateService {
         } else {
             existing = incoming;
             existing.setChassisNo(incoming.getChassisNo().trim());
-            if (existing.getMake() == null) {
-                prefillFromVehicle(existing, vehicle);
-                copyFields(incoming, existing);
-            }
         }
         return certificateRepository.save(existing);
     }
@@ -81,12 +73,6 @@ public class StandardsCertificateService {
         incoming.setDocumentStoredName(existing.getDocumentStoredName());
         incoming.setDocumentOriginalName(existing.getDocumentOriginalName());
         incoming.setDocumentContentType(existing.getDocumentContentType());
-    }
-
-    private void prefillFromVehicle(StandardsCertificate record, Vehicle vehicle) {
-        record.setChassisVin(vehicle.getChassisNo());
-        record.setMake(vehicle.getMake());
-        record.setModel(vehicle.getModel());
     }
 
     private void copyFields(StandardsCertificate source, StandardsCertificate target) {

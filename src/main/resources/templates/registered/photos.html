@@ -47,7 +47,7 @@
                 </article>
                 <div class="import-view-actions">
                     <a class="panel-btn ghost import-form-submit" th:href="@{/workshop-yard/{c}/certificate(c=${vehicle.chassisNo})}">Back</a>
-                    <button type="submit" class="panel-btn import-form-submit">Save and continue</button>
+                    <button type="submit" class="panel-btn import-form-submit">Save and update</button>
                     <button th:replace="import-pipeline/fragments/form-actions :: pipelineSkip('reg-photos', '/registered/')"></button>
                 </div>
             </form>

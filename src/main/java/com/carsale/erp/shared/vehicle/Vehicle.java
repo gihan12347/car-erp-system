@@ -162,4 +162,12 @@ public class Vehicle {
     public String getTransmissionLabel() {
         return VehicleFieldNormalizer.displayTransmission(transmission);
     }
+
+    public String getYearValue() {
+        return VehicleFieldNormalizer.displayYear(year);
+    }
+
+    public String getEngineCc() {
+        return VehicleFieldNormalizer.displayEngineCc(engineSize);
+    }
 }

@@ -11,21 +11,7 @@
         <i class="fa-solid fa-magnifying-glass"></i>
         <strong>Grade search not uploaded yet</strong>
         <p>Upload the grade search document to view the extracted grade.</p>
-        <div class="import-view-actions">
-            <a th:if="${stageNav != null and stageNav.prevUrl != null}"
-               th:href="${stageNav.prevUrl}"
-               class="panel-btn ghost import-form-submit">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-            </a>
-            <a th:href="@{/grade/{c}(c=${vehicle.chassisNo})}" class="panel-btn import-form-submit">Upload grade search</a>
-            <a th:if="${stageNav != null and stageNav.nextUrl != null}"
-               th:href="${stageNav.nextUrl}"
-               class="panel-btn ghost import-form-submit">
-                <span th:text="${stageNav.nextLabel}">Next · Vehicle images</span>
-                <i class="fa-solid fa-chevron-right"></i>
-            </a>
-        </div>
+        <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
     </div>
 
     <th:block th:if="${certificate != null and hasDoc}">
@@ -54,26 +40,12 @@
                 <article class="panel">
                     <div class="panel-head"><h2>Grade search</h2></div>
                     <div class="field-grid">
-                        <label>Grade <input type="text" th:value="${certificate.grade}" readonly class="readonly-field"></label>
+                        <label>Grade <input type="text" th:value="${certificate.grade}" readonly class="readonly-field" disabled></label>
                     </div>
                 </article>
             </div>
         </div>
-        <div class="import-view-actions">
-            <a th:if="${stageNav != null and stageNav.prevUrl != null}"
-               th:href="${stageNav.prevUrl}"
-               class="panel-btn ghost import-form-submit">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-            </a>
-            <a th:href="@{/grade/{c}(c=${vehicle.chassisNo})}" class="panel-btn ghost import-form-submit">Edit grade search</a>
-            <a th:if="${stageNav != null and stageNav.nextUrl != null}"
-               th:href="${stageNav.nextUrl}"
-               class="panel-btn import-form-submit">
-                <span th:text="${stageNav.nextLabel}">Next · Vehicle images</span>
-                <i class="fa-solid fa-chevron-right"></i>
-            </a>
-        </div>
+        <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
     </th:block>
 </section>
 

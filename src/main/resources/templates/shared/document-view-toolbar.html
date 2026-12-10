@@ -10,10 +10,6 @@
         <p th:text="${fileName != null and !#strings.isEmpty(fileName) ? fileName : 'No file uploaded yet'}">No file uploaded yet</p>
     </div>
     <div class="doc-upload-toolbar-actions">
-        <a th:if="${editUrl != null}" th:href="${editUrl}" class="panel-btn auto-fill-btn doc-view-edit-btn">
-            <i class="fa-solid fa-pen"></i>
-            Edit
-        </a>
         <a th:if="${previewUrl != null and !#strings.isEmpty(previewUrl)}"
            th:href="${previewUrl}"
            target="_blank"

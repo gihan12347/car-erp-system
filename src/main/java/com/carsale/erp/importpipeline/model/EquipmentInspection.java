@@ -8,6 +8,7 @@ import javax.persistence.Entity;
 import javax.persistence.Id;
 import javax.persistence.Lob;
 import javax.persistence.Table;
+import javax.persistence.Transient;
 
 @Setter
 @Getter
@@ -168,5 +169,28 @@ public class EquipmentInspection {
 
     @Column(length = 80)
     private String documentContentType;
+
+    @Transient
+    private String make;
+    @Transient
+    private String model;
+    @Transient
+    private String engineCapacity;
+    @Transient
+    private String fuelType;
+    @Transient
+    private String exteriorColour;
+    @Transient
+    private String firstRegistration;
+    @Transient
+    private String seatingCapacity;
+    @Transient
+    private String lengthCm;
+    @Transient
+    private String widthCm;
+    @Transient
+    private String heightCm;
+    @Transient
+    private String grade;
 
 }

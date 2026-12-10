@@ -8,6 +8,7 @@ import javax.persistence.Column;
 import javax.persistence.Entity;
 import javax.persistence.Id;
 import javax.persistence.Lob;
+import javax.persistence.Transient;
 import javax.persistence.PrimaryKeyJoinColumn;
 import javax.persistence.SecondaryTable;
 import javax.persistence.SecondaryTables;
@@ -730,5 +731,20 @@ public class CustomsDocument {
     @Lob
     @Column(table = "clearance_bills_of_lading", columnDefinition = "TEXT")
     private String ocrTextPage5;
+
+    @Transient
+    private String fuelType;
+    @Transient
+    private String exteriorColour;
+    @Transient
+    private String seatingCapacity;
+    @Transient
+    private String lengthCm;
+    @Transient
+    private String widthCm;
+    @Transient
+    private String heightCm;
+    @Transient
+    private String grade;
 
 }

@@ -211,9 +211,9 @@ public class VehicleShareService {
 
     private List<PublicVehicleView.Spec> specs(Vehicle vehicle) {
         List<PublicVehicleView.Spec> specs = new ArrayList<PublicVehicleView.Spec>();
-        addSpec(specs, "Year", vehicle.getYear(), "fa-calendar", true);
+        addSpec(specs, "Year", vehicle.getYearValue(), "fa-calendar", true);
         addSpec(specs, "Mileage", vehicle.getMileage(), "fa-gauge-high", true);
-        addSpec(specs, "Engine capacity", vehicle.getEngineSize(), "fa-gear", false);
+        addSpec(specs, "Engine capacity", vehicle.getEngineCc(), "fa-gear", false);
         addSpec(specs, "Fuel type", vehicle.getFuel(), "fa-gas-pump", true);
         addSpec(specs, "Transmission", vehicle.getTransmissionLabel(), "fa-sliders", true);
         addSpec(specs, "Grade", vehicle.getGrade(), "fa-award", true);

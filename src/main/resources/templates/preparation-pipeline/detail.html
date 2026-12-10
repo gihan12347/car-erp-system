@@ -24,7 +24,7 @@
                 </div>
                 <div th:replace="shared/pipeline-delete :: pipelineDeleteBtn(
                         @{/workshop-yard/{c}/delete(c=${vehicle.chassisNo})},
-                        'Delete preparation data? Sale pipeline data will also be deleted.')"></div>
+                        'Delete this vehicle and its extra costs? Pipeline data will also be removed. This cannot be undone.')"></div>
             </div>
 
             <div th:replace="preparation-pipeline/fragments/pipeline :: prepPipelineSteps(

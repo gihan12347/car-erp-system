@@ -10,21 +10,30 @@
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
             <span>Add vehicle</span>
         </button>
-        <div class="dropdown" data-dropdown>
-            <button type="button" class="icon-btn notify-btn" data-dropdown-trigger aria-label="Notifications">
-                <i class="fa-regular fa-bell"></i>
-                <span class="badge">5</span>
+        <div class="dropdown" data-dropdown
+             th:with="notes=${dash != null ? dash.actions : @dashboardService.attention()}">
+            <button type="button" class="icon-btn notify-btn" data-dropdown-trigger
+                    aria-label="Needs attention"
+                    th:classappend="${!notes.isEmpty()} ? 'has-alerts' : ''">
+                <i class="fa-regular fa-bell" aria-hidden="true"></i>
+                <span class="badge" th:if="${!notes.isEmpty()}" th:text="${notes.size()}">1</span>
             </button>
             <div class="dropdown-panel notify-panel">
                 <div class="dropdown-head">
-                    <strong>Notifications</strong>
-                    <span>5 new</span>
+                    <strong>Needs attention</strong>
+                    <span th:if="${!notes.isEmpty()}" th:text="${notes.size()}">1</span>
                 </div>
-                <a href="#"><i class="fa-solid fa-gavel"></i> Aqua 2018 won at USS Tokyo</a>
-                <a href="#"><i class="fa-solid fa-ship"></i> Vessel MOL Treasure departed</a>
-                <a href="#"><i class="fa-solid fa-passport"></i> Customs hold on X-Trail</a>
-                <a href="#"><i class="fa-solid fa-wrench"></i> Fit hybrid ready for QC</a>
-                <a href="#"><i class="fa-solid fa-user"></i> New inquiry from Saman</a>
+                <p class="notify-empty" th:if="${notes.isEmpty()}">Nothing is waiting. Stock, prices, and sale floors are in order.</p>
+                <a th:each="action : ${notes}"
+                   th:href="${action.href}"
+                   class="notify-item"
+                   th:classappend="${action.tone}">
+                    <strong th:text="${action.title}">Ready and not listed</strong>
+                    <span th:text="${action.detail}">Move them onto a sale floor.</span>
+                    <em th:if="${action.hasVehicles}"
+                        th:each="vehicle : ${action.vehicles}"
+                        th:text="${vehicle.label + ' · ' + vehicle.detail}">Suzuki Wagon R · 68 days in stock</em>
+                </a>
             </div>
         </div>
     </div>

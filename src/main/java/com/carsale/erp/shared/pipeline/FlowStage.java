@@ -34,7 +34,10 @@ public enum FlowStage {
 
 
     public String editUrl(String encodedChassis) {
-         return urlPath + encodedChassis + "?hub=1";
+        if (this == AUCTION) {
+            return urlPath + encodedChassis + "/edit?hub=1";
+        }
+        return urlPath + encodedChassis + "?hub=1";
     }
 
     public static FlowStage fromKey(String value) {

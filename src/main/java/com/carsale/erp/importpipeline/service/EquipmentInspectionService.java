@@ -62,10 +62,6 @@ public class EquipmentInspectionService {
             throw new IllegalArgumentException("Chassis number is required.");
         }
 
-        vehicleRepository.findById(incoming.getChassisNo().trim())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Vehicle not found for chassis " + incoming.getChassisNo()));
-
         EquipmentInspection existing = equipmentRepository.findById(incoming.getChassisNo().trim()).orElse(null);
         if (existing != null) {
             keepStoredDocument(incoming, existing);

@@ -1,6 +1,9 @@
 package com.carsale.erp.web;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -15,6 +18,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.carsale.erp.report.DashboardService;
+import com.carsale.erp.shared.vehicle.Vehicle;
+import com.carsale.erp.shared.web.ListPaging;
 import com.carsale.erp.shared.document.InlineDocumentResponse;
 import com.carsale.erp.shared.settings.BusinessProfile;
 import com.carsale.erp.shared.settings.BusinessProfileService;
@@ -121,6 +126,105 @@ public class AppPageController {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/configuration/business";
+    }
+
+    @GetMapping("/stock")
+    public String stock(
+            @RequestParam(value = "period", required = false) String period,
+            @RequestParam(value = "scope", required = false) String scope,
+            @RequestParam(value = "q", required = false) String query,
+            @RequestParam(value = "page", required = false) String page,
+            Model model
+    ) {
+        String selected = stockScope(scope);
+        DashboardService.StockBoard board = dashboardService.stockBoard(period, selected);
+        String search = query == null ? "" : query.trim();
+        model.addAttribute("pageTitle", stockTitle(selected));
+        model.addAttribute("listTitle", stockTitle(selected));
+        model.addAttribute("emptyLead", stockEmpty(selected));
+        model.addAttribute("activeMenu", "dashboard");
+        model.addAttribute("period", board.getPeriod());
+        model.addAttribute("periodLabel", board.getPeriodLabel());
+        model.addAttribute("scope", selected);
+        model.addAttribute("rows", ListPaging.apply(filterStock(board.getRows(), search), page, model, "/stock"));
+        model.addAttribute("searchQuery", search);
+        return "stock/list";
+    }
+
+    private static String stockScope(String scope) {
+        if (scope == null) {
+            return "";
+        }
+        String value = scope.trim().toLowerCase(Locale.ROOT);
+        if ("available".equals(value) || "import".equals(value) || "customs".equals(value) || "preparation".equals(value)) {
+            return value;
+        }
+        return "";
+    }
+
+    private static String stockTitle(String scope) {
+        if ("available".equals(scope)) {
+            return "Available";
+        }
+        if ("import".equals(scope)) {
+            return "Import";
+        }
+        if ("customs".equals(scope)) {
+            return "Customs";
+        }
+        if ("preparation".equals(scope)) {
+            return "In workshop";
+        }
+        return "Total vehicles";
+    }
+
+    private static String stockEmpty(String scope) {
+        if ("available".equals(scope)) {
+            return "No vehicles in the yard or on a sale floor.";
+        }
+        if ("import".equals(scope)) {
+            return "No vehicles in the import stage.";
+        }
+        if ("customs".equals(scope)) {
+            return "No vehicles in clearance.";
+        }
+        if ("preparation".equals(scope)) {
+            return "No vehicles in preparation.";
+        }
+        return "No vehicles in this period.";
+    }
+
+    private static List<DashboardService.StockVehicle> filterStock(
+            List<DashboardService.StockVehicle> rows,
+            String search
+    ) {
+        if (search == null || search.isEmpty()) {
+            return rows;
+        }
+        String needle = search.toLowerCase(Locale.ROOT);
+        List<DashboardService.StockVehicle> matched = new ArrayList<DashboardService.StockVehicle>();
+        for (DashboardService.StockVehicle row : rows) {
+            if (stockMatches(row, needle)) {
+                matched.add(row);
+            }
+        }
+        return matched;
+    }
+
+    private static boolean stockMatches(DashboardService.StockVehicle row, String needle) {
+        Vehicle vehicle = row.getVehicle();
+        return contains(vehicle.getChassisNo(), needle)
+                || contains(vehicle.getStockNo(), needle)
+                || contains(vehicle.getMake(), needle)
+                || contains(vehicle.getModel(), needle)
+                || contains(vehicle.getYearValue(), needle)
+                || contains(vehicle.getFuel(), needle)
+                || contains(vehicle.getEngineCc(), needle)
+                || contains(row.getStatusLabel(), needle);
+    }
+
+    private static boolean contains(String value, String needle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
     }
 
     @GetMapping("/vehicles")

@@ -7,15 +7,7 @@
         <i class="fa-solid fa-wrench"></i>
         <strong>No workshop jobs</strong>
         <p>Inspection did not mark any item as No, so workshop is complete. Continue to yard.</p>
-        <div class="import-view-actions">
-            <a th:if="${stageNav != null and stageNav.prevUrl != null}"
-               th:href="${stageNav.prevUrl}"
-               class="panel-btn ghost import-form-submit">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-            </a>
-            <a th:href="@{/yard/{c}(c=${vehicle.chassisNo}, hub=1)}" class="panel-btn import-form-submit">Continue to yard</a>
-        </div>
+        <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
     </div>
 
     <div th:if="${workshop != null and workshop.lines != null and !workshop.lines.isEmpty()}">
@@ -29,46 +21,32 @@
                 <em class="pill muted-pill" th:text="${line.jobStatus}">PENDING</em>
             </div>
             <div class="field-grid">
-                <label>Technician <input type="text" th:value="${line.technician}" readonly class="readonly-field"></label>
-                <label>Labour hours <input type="text" th:value="${line.laborHours}" readonly class="readonly-field"></label>
-                <label class="span-2">Summary <input type="text" th:value="${line.jobSummary}" readonly class="readonly-field"></label>
-                <label>Started on <input type="date" th:value="${line.startedOn}" readonly class="readonly-field"></label>
-                <label>Completed on <input type="date" th:value="${line.completedOn}" readonly class="readonly-field"></label>
+                <label>Technician <input type="text" th:value="${line.technician}" readonly class="readonly-field" disabled></label>
+                <label>Labour hours <input type="text" th:value="${line.laborHours}" readonly class="readonly-field" disabled></label>
+                <label class="span-2">Summary <input type="text" th:value="${line.jobSummary}" readonly class="readonly-field" disabled></label>
+                <label>Started on <input type="date" th:value="${line.startedOn}" readonly class="readonly-field" disabled></label>
+                <label>Completed on <input type="date" th:value="${line.completedOn}" readonly class="readonly-field" disabled></label>
                 <label>Estimated cost
                     <span class="money-field">
-                        <input type="text" th:value="${line.estimatedCost}" readonly class="readonly-field">
+                        <input type="text" th:value="${line.estimatedCost}" readonly class="readonly-field" disabled>
                         <span class="money-currency" aria-hidden="true">LKR</span>
                     </span>
                 </label>
                 <label>Actual cost
                     <span class="money-field">
-                        <input type="text" th:value="${line.actualCost}" readonly class="readonly-field">
+                        <input type="text" th:value="${line.actualCost}" readonly class="readonly-field" disabled>
                         <span class="money-currency" aria-hidden="true">LKR</span>
                     </span>
                 </label>
                 <label class="span-2">Parts used
-                    <textarea th:text="${line.partsUsed}" readonly class="readonly-field" rows="2"></textarea>
+                    <textarea th:text="${line.partsUsed}" readonly class="readonly-field" rows="2" disabled></textarea>
                 </label>
                 <label class="span-2">Notes
-                    <textarea th:text="${line.notes}" readonly class="readonly-field" rows="2"></textarea>
+                    <textarea th:text="${line.notes}" readonly class="readonly-field" rows="2" disabled></textarea>
                 </label>
             </div>
         </article>
-        <div class="import-view-actions">
-            <a th:if="${stageNav != null and stageNav.prevUrl != null}"
-               th:href="${stageNav.prevUrl}"
-               class="panel-btn ghost import-form-submit">
-                <i class="fa-solid fa-chevron-left"></i>
-                Previous
-            </a>
-            <a th:href="@{/workshop/{c}(c=${vehicle.chassisNo}, hub=1)}" class="panel-btn ghost import-form-submit">Edit workshop</a>
-            <a th:if="${stageNav != null and stageNav.nextUrl != null}"
-               th:href="${stageNav.nextUrl}"
-               class="panel-btn import-form-submit">
-                <span th:text="${stageNav.nextLabel}">Next · Yard</span>
-                <i class="fa-solid fa-chevron-right"></i>
-            </a>
-        </div>
+        <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
     </div>
 </section>
 

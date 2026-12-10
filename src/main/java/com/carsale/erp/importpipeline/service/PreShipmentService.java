@@ -2,6 +2,7 @@ package com.carsale.erp.importpipeline.service;
 
 import com.carsale.erp.importpipeline.model.PreShipmentInspection;
 import com.carsale.erp.importpipeline.repository.PreShipmentInspectionRepository;
+import com.carsale.erp.importpipeline.util.VehicleFacts;
 import com.carsale.erp.shared.document.document.PreShipmentParser;
 import com.carsale.erp.shared.document.SheetDocumentStorageService;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,10 @@ public class PreShipmentService {
     private final SheetDocumentStorageService documentStorageService;
 
     public PreShipmentInspection findByChassisNo(String chassisNo) {
-        return Utils.findByChassisNo(chassisNo, preShipmentRepository, this::normalizeDateFields);
+        PreShipmentInspection record = Utils.findByChassisNo(chassisNo, preShipmentRepository, this::normalizeDateFields);
+        paint(record);
+        normalizeDateFields(record);
+        return record;
     }
 
     public PreShipmentInspection prepareForm(String chassisNo) {
@@ -37,6 +41,7 @@ public class PreShipmentService {
             record.setChassisNo(chassisNo);
             prefillFromVehicle(record, vehicle);
         }
+        VehicleFacts.paintPreship(record, vehicle);
         normalizeDateFields(record);
         return record;
     }
@@ -66,7 +71,20 @@ public class PreShipmentService {
         } else {
             existing = incoming;
         }
+        Vehicle vehicle = vehicleRepository.findById(existing.getChassisNo().trim()).orElse(null);
+        if (vehicle != null) {
+            VehicleFacts.capturePreship(vehicle, incoming);
+            vehicleRepository.save(vehicle);
+        }
         return preShipmentRepository.save(existing);
+    }
+
+    private void paint(PreShipmentInspection record) {
+        if (record == null || record.getChassisNo() == null || record.getChassisNo().trim().isEmpty()) {
+            return;
+        }
+        vehicleRepository.findById(record.getChassisNo().trim())
+                .ifPresent(vehicle -> VehicleFacts.paintPreship(record, vehicle));
     }
 
     private void keepStoredDocument(PreShipmentInspection incoming, PreShipmentInspection existing) {
@@ -139,6 +157,11 @@ public class PreShipmentService {
         target.setTyreSize(source.getTyreSize());
         target.setWheelBase(source.getWheelBase());
         target.setGrossVehicleMass(source.getGrossVehicleMass());
+        target.setSeatingCapacity(source.getSeatingCapacity());
+        target.setLengthCm(source.getLengthCm());
+        target.setWidthCm(source.getWidthCm());
+        target.setHeightCm(source.getHeightCm());
+        target.setGrade(source.getGrade());
         target.setOcrText(source.getOcrText());
         target.setDocumentOriginalName(source.getDocumentOriginalName());
         target.setDocumentStoredName(source.getDocumentStoredName());

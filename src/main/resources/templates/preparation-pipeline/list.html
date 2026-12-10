@@ -19,6 +19,13 @@
             <p th:if="${error}" class="alert alert-error" th:text="${error}"></p>
 
             <form method="get" th:action="@{/workshop-yard}" class="import-toolbar">
+                <label class="import-status-filter">
+                    <select name="status" onchange="this.form.submit()" aria-label="Status">
+                        <option value="">All statuses</option>
+                        <option value="open" th:selected="${status == 'open'}">In preparation</option>
+                        <option value="forward" th:selected="${status == 'forward'}">Moved to sale</option>
+                    </select>
+                </label>
                 <label class="import-search">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <circle cx="11" cy="11" r="6.5"/>
@@ -35,7 +42,7 @@
                     <span>Search</span>
                 </button>
                 <a th:if="${searchQuery != null and !#strings.isEmpty(searchQuery)}"
-                   th:href="@{/workshop-yard}" class="import-tool is-quiet">
+                   th:href="@{/workshop-yard(status=${status})}" class="import-tool is-quiet">
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M6 6l12 12M18 6 6 18"/>
                     </svg>
@@ -45,14 +52,11 @@
 
             <article class="panel import-panel">
                 <div class="table-wrap is-fit" th:if="${!rows.isEmpty()}">
-                    <table class="pipeline-table is-flow is-import is-compact">
+                    <table class="pipeline-table is-flow is-import">
                         <thead>
                         <tr>
                             <th class="pipeline-vehicle-col">
                                 <span class="import-th"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5 7 8h10l3 8.5"/><path d="M6 16.5h12"/><circle cx="8" cy="17.2" r="1.2"/><circle cx="16" cy="17.2" r="1.2"/></svg> Vehicle</span>
-                            </th>
-                            <th class="pipeline-chassis-col">
-                                <span class="import-th"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10"/></svg> Chassis</span>
                             </th>
                             <th>
                                 <span class="import-th"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg> Pipeline</span>
@@ -71,14 +75,7 @@
                                      keys=${pipelineKeys != null ? pipelineKeys : @pipelineStageService.keys('PREP')},
                                      pendingKey=${row.status.firstIncompleteStageKey(keys)}"
                             th:classappend="${row.status.pipelineCompleted} ? ' pipeline-row-complete' : ''">
-                            <td class="pipeline-vehicle-cell">
-                                <strong th:text="${row.vehicle.model != null ? row.vehicle.model : '—'}"
-                                        th:title="${row.vehicle.model}">Toyota Aqua</strong>
-                                <div class="muted" th:text="${row.vehicle.stockNo != null ? row.vehicle.stockNo : ''}">V0001</div>
-                            </td>
-                            <td class="pipeline-chassis-cell">
-                                <a th:replace="shared/chassis-link :: chassisLink(${row.vehicle.chassisNo})">TRJ250-0025161</a>
-                            </td>
+                            <td th:replace="shared/vehicle-identity :: cell(${row.vehicle})"></td>
                             <td class="list-pipeline-cell">
                                 <div class="list-pipeline"
                                      data-pipeline-flow
@@ -141,7 +138,7 @@
                                     </a>
                                     <div th:replace="shared/pipeline-delete :: pipelineDeleteBtn(
                                             @{/workshop-yard/{c}/delete(c=${row.vehicle.chassisNo})},
-                                            'Delete preparation data? Sale pipeline data will also be deleted.')"></div>
+                                            'Delete this vehicle and its extra costs? Pipeline data will also be removed. This cannot be undone.')"></div>
                                 </div>
                             </td>
                         </tr>
@@ -151,7 +148,9 @@
                 <div th:replace="shared/list-pager :: pager"></div>
                 <div class="import-empty" th:if="${rows.isEmpty()}">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.6 6.4a3 3 0 0 0-4.1 4.1L4.2 16.8 7.2 19.8l6.3-6.3a3 3 0 0 0 4.1-4.1l-2 2-.4-1.5-1.5-.4z"/></svg>
-                    <p>No vehicles in the preparation pipeline yet. Finish customs clearance for a vehicle to appear here.</p>
+                    <p th:if="${status == 'open'}">No vehicles are still in preparation.</p>
+                    <p th:if="${status == 'forward'}">No vehicles have moved on to sale.</p>
+                    <p th:if="${status == null or #strings.isEmpty(status)}">No vehicles in the preparation pipeline yet. Finish customs clearance for a vehicle to appear here.</p>
                 </div>
             </article>
         </main>

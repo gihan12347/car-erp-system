@@ -2,6 +2,7 @@ package com.carsale.erp.importpipeline.service;
 
 import com.carsale.erp.importpipeline.model.InspectionCertificate;
 import com.carsale.erp.importpipeline.repository.InspectionCertificateRepository;
+import com.carsale.erp.importpipeline.util.VehicleFacts;
 import com.carsale.erp.shared.document.SheetDocumentStorageService;
 import com.carsale.erp.shared.document.document.CertificateOfInspectionParser;
 
@@ -22,7 +23,9 @@ public class CertificateOfInspectionService {
     private final SheetDocumentStorageService documentStorageService;
 
     public InspectionCertificate findByChassisNo(String chassisNo) {
-        return Utils.findByChassisNo(chassisNo, certificateRepository, this::normalizeInspectionDate);
+        InspectionCertificate record = Utils.findByChassisNo(chassisNo, certificateRepository, this::normalizeInspectionDate);
+        paint(record);
+        return record;
     }
 
     public InspectionCertificate prepareForm(String chassisNo) {
@@ -38,6 +41,7 @@ public class CertificateOfInspectionService {
         } else {
             ensureInspectionDate(record);
         }
+        VehicleFacts.paintCoi(record, vehicle);
         return record;
     }
 
@@ -94,13 +98,9 @@ public class CertificateOfInspectionService {
         } else {
             existing = incoming;
             existing.setChassisNo(incoming.getChassisNo().trim());
-            if (existing.getMake() == null) {
-                prefillFromVehicle(existing, vehicle);
-                copyFields(incoming, existing);
-            }
         }
+        VehicleFacts.captureCoi(vehicle, incoming);
         InspectionCertificate saved = certificateRepository.save(existing);
-        applyToAuctionLot(saved, vehicle);
         vehicleRepository.save(vehicle);
         return saved;
     }
@@ -114,58 +114,31 @@ public class CertificateOfInspectionService {
         incoming.setDocumentContentType(existing.getDocumentContentType());
     }
 
-    private void applyToAuctionLot(InspectionCertificate certificate, Vehicle vehicle) {
-        setIfPresent(vehicle::setEngineSize, certificate.getEngineCapacity(), 40);
-        setIfPresent(vehicle::setModelCode, certificate.getModel(), 40);
-        setIfPresent(vehicle::setModel, vehicleName(certificate.getMake(), certificate.getModel()), 80);
-    }
-
-    private static String vehicleName(String make, String model) {
-        String makeText = trimToNull(make);
-        String modelText = trimToNull(model);
-        if (makeText == null || modelText == null) {
-            return null;
-        }
-        if (modelText.equalsIgnoreCase(makeText)
-                || modelText.regionMatches(true, 0, makeText + " ", 0, makeText.length() + 1)) {
-            return modelText;
-        }
-        return makeText + " " + modelText;
-    }
-
-    private static String trimToNull(String value) {
-        if (value == null) {
-            return null;
-        }
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
-    }
-
-    private static void setIfPresent(java.util.function.Consumer<String> setter, String value, int maxLength) {
-        String trimmed = trimToNull(value);
-        if (trimmed == null) {
+    private void paint(InspectionCertificate record) {
+        if (record == null || record.getChassisNo() == null || record.getChassisNo().trim().isEmpty()) {
             return;
         }
-        if (trimmed.length() > maxLength) {
-            trimmed = trimmed.substring(0, maxLength);
-        }
-        setter.accept(trimmed);
+        vehicleRepository.findById(record.getChassisNo().trim())
+                .ifPresent(vehicle -> VehicleFacts.paintCoi(record, vehicle));
     }
 
     private void prefillFromVehicle(InspectionCertificate record, Vehicle vehicle) {
         setIfBlank(record.getChassisVin(), record::setChassisVin, vehicle.getChassisNo());
-        setIfBlank(record.getMake(), record::setMake, vehicle.getMake());
-        setIfBlank(record.getModel(), record::setModel, vehicle.getModel());
-        setIfBlank(record.getEngineCapacity(), record::setEngineCapacity, vehicle.getEngineSize());
         setIfBlank(record.getInspectedMileage(), record::setInspectedMileage, vehicle.getMileage());
-        setIfBlank(record.getFirstRegistration(), record::setFirstRegistration, vehicle.getYear());
+    }
+
+    private static void setIfPresent(java.util.function.Consumer<String> setter, String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return;
+        }
+        setter.accept(value.trim());
     }
 
     private static void setIfBlank(String current, java.util.function.Consumer<String> setter, String value) {
         if (current != null && !current.trim().isEmpty()) {
             return;
         }
-        setIfPresent(setter, value, Integer.MAX_VALUE);
+        setIfPresent(setter, value);
     }
 
     private void copyFields(InspectionCertificate source, InspectionCertificate target) {
@@ -175,6 +148,13 @@ public class CertificateOfInspectionService {
         target.setModel(source.getModel());
         target.setEngineCapacity(source.getEngineCapacity());
         target.setFirstRegistration(source.getFirstRegistration());
+        target.setFuelType(source.getFuelType());
+        target.setExteriorColour(source.getExteriorColour());
+        target.setSeatingCapacity(source.getSeatingCapacity());
+        target.setLengthCm(source.getLengthCm());
+        target.setWidthCm(source.getWidthCm());
+        target.setHeightCm(source.getHeightCm());
+        target.setGrade(source.getGrade());
         target.setChassisVin(source.getChassisVin());
         target.setEngineNo(source.getEngineNo());
         target.setInspectedMileage(source.getInspectedMileage());

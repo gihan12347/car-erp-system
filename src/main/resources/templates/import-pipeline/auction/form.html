@@ -95,10 +95,10 @@
                 <input type="hidden" th:field="*{stockNo}">
                 <input type="hidden" th:field="*{stage}">
                 <input type="hidden" th:field="*{notes}">
-                <input type="hidden" th:field="*{make}" id="make">
                 <input type="hidden" th:field="*{sheetOriginalName}" id="sheetOriginalName">
                 <input type="hidden" th:field="*{sheetStoredName}" id="sheetStoredName">
                 <input type="hidden" th:field="*{sheetContentType}" id="sheetContentType">
+                <input type="hidden" th:field="*{make}" id="make">
 
                 <div class="sheet-layout">
                     <div class="sheet-document-col">
@@ -193,10 +193,7 @@
                                 <i class="fa-solid fa-chevron-left"></i>
                                 Previous
                             </a>
-                            <button type="submit" class="panel-btn import-form-submit"
-                                    th:text="${!editMode and continueTarget != null and !#strings.isEmpty(continueTarget)}
-                                            ? |Save & continue · ${@pipelineStageService.title('IMPORT', continueTarget)}|
-                                            : 'Save & continue'">Save &amp; continue</button>
+                            <button type="submit" class="panel-btn import-form-submit">Save and update</button>
                             <button th:replace="import-pipeline/fragments/form-actions :: skipStageButton('auction')"></button>
                         </div>
                     </div>

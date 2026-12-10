@@ -157,6 +157,10 @@ public class PipelineStageUtils {
         for (int i = index + 1; i < keys.size(); i++) {
             String nextKey = keys.get(i);
             if (nextKey != null && !skipped.contains(nextKey) && isStageEnabled(nextKey)) {
+                FlowStage nextStage = FlowStage.fromKey(nextKey);
+                if (nextStage != null) {
+                    return nextStage.editUrl(encoded);
+                }
                 return viewUrl(viewBase(basePath, encoded), nextKey);
             }
         }

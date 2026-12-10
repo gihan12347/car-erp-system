@@ -47,6 +47,7 @@ public class VehicleService {
     private final PreviousOwnerRepository previousOwnerRepository;
     private final SaleListingRepository saleListingRepository;
     private final VehicleRegistrationRepository vehicleRegistrationRepository;
+    private final VehicleExtraCostRepository vehicleExtraCostRepository;
 
 
     public List<Vehicle> findAll() {
@@ -209,38 +210,24 @@ public class VehicleService {
         if (chassisNo == null || chassisNo.trim().isEmpty()) {
             return false;
         }
+        if (!PipelineStageService.FLOW_IMPORT.equals(flowKey)
+                && !PipelineStageService.FLOW_CUSTOMS.equals(flowKey)
+                && !PipelineStageService.FLOW_PREP.equals(flowKey)
+                && !PipelineStageService.FLOW_READY.equals(flowKey)) {
+            return false;
+        }
         String id = chassisNo.trim();
         Vehicle vehicle = findByChassisNo(id);
         if (vehicle == null) {
             return false;
         }
-        if (PipelineStageService.FLOW_IMPORT.equals(flowKey)) {
-            deleteReadyData(id);
-            deletePrepData(id);
-            deleteCustomsData(id, false);
-            deleteImportData(id, vehicle);
-            vehicleRepository.delete(vehicle);
-            return true;
-        }
-        if (PipelineStageService.FLOW_CUSTOMS.equals(flowKey)) {
-            deleteReadyData(id);
-            deletePrepData(id);
-            deleteCustomsData(id, true);
-            setStage(vehicle, VehicleStage.CUSTOMS);
-            return true;
-        }
-        if (PipelineStageService.FLOW_PREP.equals(flowKey)) {
-            deleteReadyData(id);
-            deletePrepData(id);
-            setStage(vehicle, VehicleStage.WORKSHOP);
-            return true;
-        }
-        if (PipelineStageService.FLOW_READY.equals(flowKey)) {
-            deleteReadyData(id);
-            setStage(vehicle, VehicleStage.READY);
-            return true;
-        }
-        return false;
+        deleteReadyData(id);
+        deletePrepData(id);
+        deleteCustomsData(id, false);
+        deleteImportData(id, vehicle);
+        vehicleExtraCostRepository.deleteByChassisNo(id);
+        vehicleRepository.delete(vehicle);
+        return true;
     }
 
     private void deleteReadyData(String chassisNo) {
@@ -317,11 +304,6 @@ public class VehicleService {
             gradeSearchRepository.delete(record);
         });
         vehiclePhotoService.deleteAll(chassisNo);
-    }
-
-    private void setStage(Vehicle vehicle, VehicleStage stage) {
-        vehicle.setStage(stage);
-        vehicleRepository.save(vehicle);
     }
 
 }

@@ -170,7 +170,7 @@
                             </div>
                             <div class="import-view-actions">
                                 <a th:href="@{/workshop-yard}" class="panel-btn ghost import-form-submit">Cancel</a>
-                                <button type="submit" class="panel-btn import-form-submit" th:text="${editing} ? 'Save' : 'Save and continue'">Save and continue</button>
+                                <button type="submit" class="panel-btn import-form-submit">Save and update</button>
                                 <button th:if="${editing}" th:replace="import-pipeline/fragments/form-actions :: pipelineSkip('reg-book', '/registered/')"></button>
                             </div>
                         </article>

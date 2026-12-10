@@ -10,11 +10,22 @@
         <i class="fa-solid fa-chevron-left"></i>
         Previous
     </a>
-    <button type="submit" class="panel-btn import-form-submit"
-            th:text="${saveLabel != null and !#strings.isEmpty(saveLabel) ? saveLabel : 'Save & continue'}">
-        Save &amp; continue
-    </button>
+    <button type="submit" class="panel-btn import-form-submit">Save and update</button>
     <button th:replace="import-pipeline/fragments/form-actions :: skipStageButton(${stageKey})"></button>
+</div>
+
+<!-- Completed stage review: Edit opens the form, Next opens the following stage. -->
+<div th:fragment="stageReviewActions" class="import-view-actions">
+    <a th:if="${stageNav != null and stageNav.editUrl != null and !#strings.isEmpty(stageNav.editUrl)}"
+       class="panel-btn ghost import-form-submit"
+       th:href="${#strings.contains(stageNav.editUrl, '?') ? stageNav.editUrl + '&edit=1' : stageNav.editUrl + '?edit=1'}">
+        Edit
+    </a>
+    <a th:if="${stageNav != null and stageNav.nextUrl != null and !#strings.isEmpty(stageNav.nextUrl)}"
+       class="panel-btn import-form-submit"
+       th:href="${stageNav.nextUrl}">
+        Next
+    </a>
 </div>
 
 <button th:fragment="skipStageButton(stageKey)"

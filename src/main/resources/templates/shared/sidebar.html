@@ -73,10 +73,22 @@
             <i class="fa-solid fa-chevron-down"></i>
         </button>
         <div class="dropdown-panel user-panel">
-            <a th:href="@{/settings#profile}"><i class="fa-regular fa-user"></i> Profile</a>
-            <a th:href="@{/settings}"><i class="fa-solid fa-gear"></i> Settings</a>
-            <form th:action="@{/logout}" method="post">
-                <button type="submit"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+            <div class="user-panel-head">
+                <strong sec:authentication="principal.fullName">Gihan Kadawathage</strong>
+            </div>
+            <a class="user-panel-item" th:href="@{/settings#profile}">
+                <i class="fa-regular fa-user" aria-hidden="true"></i>
+                <span>Profile</span>
+            </a>
+            <a class="user-panel-item" th:href="@{/settings}">
+                <i class="fa-solid fa-gear" aria-hidden="true"></i>
+                <span>Settings</span>
+            </a>
+            <form class="user-panel-logout" th:action="@{/logout}" method="post">
+                <button type="submit">
+                    <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                    <span>Logout</span>
+                </button>
             </form>
         </div>
     </div>

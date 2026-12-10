@@ -185,7 +185,7 @@ public class ReadyForSaleController {
         SaleListing listing = saleListingService.findByChassisNo(chassisNo);
         String saleCode = listing == null ? null : listing.getSaleCode();
         if (vehicleService.deleteFromFlow(chassisNo, PipelineStageService.FLOW_READY)) {
-            redirectAttributes.addFlashAttribute("notice", "Sale listing deleted.");
+            redirectAttributes.addFlashAttribute("notice", "Vehicle deleted. Its extra costs and pipeline data were also removed.");
         } else {
             redirectAttributes.addFlashAttribute("error", "Could not delete the sale listing.");
         }

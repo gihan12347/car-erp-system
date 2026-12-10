@@ -62,10 +62,7 @@
                 <div th:replace="import-pipeline/fragments/standards-fields :: standardsFields"></div>
 
                 <div class="import-view-actions">
-                <button type="submit" class="panel-btn import-form-submit"
-                        th:text="${continueTarget != null and !#strings.isEmpty(continueTarget)}
-                                ? |Save & continue · ${@pipelineStageService.title('IMPORT', continueTarget)}|
-                                : 'Save & continue'">Save &amp; continue</button>
+                <button type="submit" class="panel-btn import-form-submit">Save and update</button>
                 <button th:replace="import-pipeline/fragments/form-actions :: skipStageButton('standards')"></button>
                 </div>
             </div>

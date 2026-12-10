@@ -9,9 +9,11 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import lombok.Getter;
 import org.springframework.stereotype.Service;
@@ -311,18 +313,24 @@ public class DashboardService {
         List<Integer> stockPageNumbers = stockPageNumbers(stockPage, stockPages);
         List<PlaceOption> places = placeOptions(locations);
 
-        int available = readyCount + listedCount;
+        Set<String> availableChassis = availableChassis();
+        int available = 0;
+        for (ReportService.ReportRow row : periodRows) {
+            if (row.getChassisNo() != null && availableChassis.contains(row.getChassisNo().trim())) {
+                available++;
+            }
+        }
         String yardHint = "all".equals(period) ? "Every chassis on file" : periodName;
-        String availableHint = "all".equals(period) ? "Ready for sale or listed" : periodName;
+        String availableHint = "all".equals(period) ? "In the yard or on a sale floor" : periodName;
         String workshopHint = "all".equals(period) ? "Inspection, repairs, and yard" : periodName;
         String customsHint = "all".equals(period) ? "Clearance still open" : periodName;
         String importHint = "all".equals(period) ? "Still moving through import" : periodName;
         List<Metric> metrics = new ArrayList<Metric>();
-        metrics.add(new Metric("Total vehicles", String.valueOf(periodTotal), yardHint, "/reports", "is-blue", "fa-car"));
-        metrics.add(new Metric("Available", String.valueOf(available), availableHint, "/reports?section=listed", "is-green", "fa-circle-check"));
-        metrics.add(new Metric("In workshop", String.valueOf(preparationCount), workshopHint, "/workshop-yard", "is-orange", "fa-wrench"));
-        metrics.add(new Metric("Customs", String.valueOf(customsCount), customsHint, "/customs", "is-gold", "fa-file-invoice"));
-        metrics.add(new Metric("Import", String.valueOf(importCount), importHint, "/import", "is-red", "fa-ship"));
+        metrics.add(new Metric("Total vehicles", String.valueOf(periodTotal), yardHint, "/stock?period=" + period, "is-blue", "fa-car"));
+        metrics.add(new Metric("Available", String.valueOf(available), availableHint, "/stock?period=" + period + "&scope=available", "is-green", "fa-circle-check"));
+        metrics.add(new Metric("In workshop", String.valueOf(preparationCount), workshopHint, "/workshop-yard?status=open", "is-orange", "fa-wrench"));
+        metrics.add(new Metric("Customs", String.valueOf(customsCount), customsHint, "/customs?status=open", "is-gold", "fa-file-invoice"));
+        metrics.add(new Metric("Import", String.valueOf(importCount), importHint, "/import?status=open", "is-red", "fa-ship"));
         metrics.add(new Metric("Sold", String.valueOf(soldCount), soldHint, "/reports?section=sold", "is-slate", "fa-flag-checkered"));
 
         List<Stage> stages = new ArrayList<Stage>();
@@ -471,6 +479,174 @@ public class DashboardService {
         return extras;
     }
 
+    @Transactional(readOnly = true)
+    public StockBoard stockBoard(String rawPeriod) {
+        return stockBoard(rawPeriod, null);
+    }
+
+    @Transactional(readOnly = true)
+    public StockBoard stockBoard(String rawPeriod, String scope) {
+        String period = normalizePeriod(rawPeriod);
+        ReportService.ReportPage report = reportService.build(null, ReportService.ALL);
+        Map<String, Vehicle> vehicles = vehiclesByChassis();
+        List<StockVehicle> rows = new ArrayList<StockVehicle>();
+        for (ReportService.ReportRow row : report.getRows()) {
+            if (!inDashboardPeriod(row.getListedOn(), period)) {
+                continue;
+            }
+            Vehicle vehicle = vehicles.get(row.getChassisNo());
+            if (vehicle == null) {
+                continue;
+            }
+            rows.add(new StockVehicle(
+                    vehicle,
+                    row.getSection(),
+                    statusLabel(row.getSection()),
+                    statusTone(row.getSection()),
+                    row.getViewPath()
+            ));
+        }
+        Collections.sort(rows, new Comparator<StockVehicle>() {
+            @Override
+            public int compare(StockVehicle left, StockVehicle right) {
+                int byStock = stockSortKey(left.getVehicle()).compareToIgnoreCase(stockSortKey(right.getVehicle()));
+                if (byStock != 0) {
+                    return byStock;
+                }
+                return chassisSortKey(left.getVehicle()).compareToIgnoreCase(chassisSortKey(right.getVehicle()));
+            }
+        });
+        String stage = stageScope(scope);
+        if (stage != null) {
+            List<StockVehicle> kept = new ArrayList<StockVehicle>();
+            for (StockVehicle row : rows) {
+                if (stage.equals(row.getSection())) {
+                    kept.add(row);
+                }
+            }
+            rows = kept;
+        } else if ("available".equals(normalizeScope(scope))) {
+            Set<String> available = availableChassis();
+            List<StockVehicle> kept = new ArrayList<StockVehicle>();
+            for (StockVehicle row : rows) {
+                String chassis = row.getVehicle().getChassisNo();
+                if (chassis != null && available.contains(chassis.trim())) {
+                    kept.add(row);
+                }
+            }
+            rows = kept;
+        }
+        return new StockBoard(period, periodLabel(period), rows);
+    }
+
+    private Set<String> availableChassis() {
+        Map<String, SaleListing> listings = new HashMap<String, SaleListing>();
+        for (SaleListing listing : saleListingRepository.findAll()) {
+            if (listing.getChassisNo() != null && !listing.getChassisNo().trim().isEmpty()) {
+                listings.put(listing.getChassisNo().trim(), listing);
+            }
+        }
+        Set<String> chassis = new LinkedHashSet<String>();
+        for (SaleListing listing : listings.values()) {
+            if (onSale(listing)) {
+                chassis.add(listing.getChassisNo().trim());
+            }
+        }
+        for (YardRecord record : yardRecordRepository.findAll()) {
+            if (record.getChassisNo() == null || record.getChassisNo().trim().isEmpty()) {
+                continue;
+            }
+            String key = record.getChassisNo().trim();
+            SaleListing listing = listings.get(key);
+            if (listing != null && listing.isSold()) {
+                continue;
+            }
+            if (onSale(listing)) {
+                continue;
+            }
+            if (filled(record.getBayNo())) {
+                chassis.add(key);
+            }
+        }
+        return chassis;
+    }
+
+    private static boolean onSale(SaleListing listing) {
+        if (listing == null || listing.isSold()) {
+            return false;
+        }
+        return listing.isListed() || filled(listing.getSaleCode()) || filled(listing.getSaleLocation());
+    }
+
+    private static boolean filled(String value) {
+        return value != null && !value.trim().isEmpty();
+    }
+
+    private static String normalizeScope(String scope) {
+        return scope == null ? "" : scope.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String stageScope(String scope) {
+        String value = normalizeScope(scope);
+        if (ReportService.IMPORT.equals(value)
+                || ReportService.CUSTOMS.equals(value)
+                || ReportService.PREPARATION.equals(value)) {
+            return value;
+        }
+        return null;
+    }
+
+    private static String stockSortKey(Vehicle vehicle) {
+        String stockNo = vehicle.getStockNo();
+        if (stockNo == null || stockNo.trim().isEmpty()) {
+            return "\uffff";
+        }
+        return stockNo.trim();
+    }
+
+    private static String chassisSortKey(Vehicle vehicle) {
+        String chassis = vehicle.getChassisNo();
+        return chassis == null ? "" : chassis.trim();
+    }
+
+    private static String statusLabel(String section) {
+        if (ReportService.CUSTOMS.equals(section)) {
+            return "Customs";
+        }
+        if (ReportService.PREPARATION.equals(section)) {
+            return "Preparation";
+        }
+        if (ReportService.READY.equals(section)) {
+            return "Ready";
+        }
+        if (ReportService.LISTED.equals(section)) {
+            return "Listed";
+        }
+        if (ReportService.SOLD.equals(section)) {
+            return "Sold";
+        }
+        return "Import";
+    }
+
+    private static String statusTone(String section) {
+        if (ReportService.CUSTOMS.equals(section)) {
+            return "gold";
+        }
+        if (ReportService.PREPARATION.equals(section)) {
+            return "sea";
+        }
+        if (ReportService.READY.equals(section)) {
+            return "sky";
+        }
+        if (ReportService.LISTED.equals(section)) {
+            return "violet";
+        }
+        if (ReportService.SOLD.equals(section)) {
+            return "leaf";
+        }
+        return "rust";
+    }
+
     private Map<String, Vehicle> vehiclesByChassis() {
         Map<String, Vehicle> vehicles = new HashMap<String, Vehicle>();
         for (Vehicle vehicle : vehicleService.findAll()) {
@@ -500,7 +676,7 @@ public class DashboardService {
                     id,
                     row.getChassisNo(),
                     makeAndModel(vehicle, row.getVehicleLabel()),
-                    blank(vehicle.getYear(), blank(row.getYear(), "—")),
+                    blank(vehicle.getYearValue(), blank(row.getYear(), "—")),
                     blank(vehicle.getMileage(), "—"),
                     resume.getHref(),
                     resume.getLabel()
@@ -815,6 +991,60 @@ public class DashboardService {
             width = 4;
         }
         return new Stage(label, count, width, href, tone);
+    }
+
+    public List<ActionItem> attention() {
+        ReportService.ReportPage report = reportService.build(null, ReportService.ALL);
+        int listedMissingPrice = 0;
+        int soldMissingPrice = 0;
+        int readyCount = 0;
+        for (ReportService.ReportRow row : report.getRows()) {
+            boolean sold = ReportService.SOLD.equals(row.getSection());
+            boolean listed = ReportService.LISTED.equals(row.getSection());
+            if (ReportService.READY.equals(row.getSection())) {
+                readyCount++;
+            }
+            if (listed && row.getAskingAmount() == null) {
+                listedMissingPrice++;
+            }
+            if (sold) {
+                BigDecimal advertised = row.getAdvertisedAmount();
+                BigDecimal asking = row.getAskingAmount();
+                if ((advertised != null ? advertised : asking) == null) {
+                    soldMissingPrice++;
+                }
+            }
+        }
+        int fullLocations = 0;
+        int lowLocations = 0;
+        for (SaleLocation location : saleLocationService.listAll()) {
+            if (!location.isActive()) {
+                continue;
+            }
+            if (location.isFull()) {
+                fullLocations++;
+            } else if ("is-low".equals(location.getFillState())) {
+                lowLocations++;
+            }
+        }
+        List<ActionItem> actions = new ArrayList<ActionItem>();
+        addTaxableActions(actions, report.getRows());
+        addAction(actions, listedMissingPrice, "Listed without an asking price",
+                "These vehicles are on a sale floor with no selling price.",
+                "/reports?section=listed");
+        addAction(actions, soldMissingPrice, "Sold without a price",
+                "Mark the advertised or asking price so revenue is complete.",
+                "/reports?section=sold");
+        addAction(actions, readyCount, "Ready and not listed",
+                "Preparation is finished. Move them onto a sale floor.",
+                "/yards");
+        addAction(actions, fullLocations, "Sale location is full",
+                "No free spaces left.",
+                "/ready-for-sale");
+        addAction(actions, lowLocations, "Sale location is nearly full",
+                "Three or fewer spaces left.",
+                "/ready-for-sale");
+        return actions;
     }
 
     private static void addAction(List<ActionItem> actions, int count, String title, String detail, String href) {
@@ -1444,5 +1674,35 @@ public class DashboardService {
         public int getOccupied() { return occupied; }
         public int getCapacity() { return capacity; }
         public boolean isPinned() { return latitude != null && longitude != null; }
+    }
+
+    @Getter
+    public static final class StockBoard {
+        private final String period;
+        private final String periodLabel;
+        private final List<StockVehicle> rows;
+
+        public StockBoard(String period, String periodLabel, List<StockVehicle> rows) {
+            this.period = period;
+            this.periodLabel = periodLabel;
+            this.rows = rows;
+        }
+    }
+
+    @Getter
+    public static final class StockVehicle {
+        private final Vehicle vehicle;
+        private final String section;
+        private final String statusLabel;
+        private final String statusTone;
+        private final String viewPath;
+
+        public StockVehicle(Vehicle vehicle, String section, String statusLabel, String statusTone, String viewPath) {
+            this.vehicle = vehicle;
+            this.section = section;
+            this.statusLabel = statusLabel;
+            this.statusTone = statusTone;
+            this.viewPath = viewPath;
+        }
     }
 }

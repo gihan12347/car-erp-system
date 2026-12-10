@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<td th:fragment="cell(vehicle)" class="pipeline-vehicle-cell">
+    <div th:replace="shared/vehicle-identity :: identity(${vehicle})"></div>
+    <dl th:replace="shared/vehicle-facts :: specs(${vehicle})"></dl>
+</td>
+<div th:fragment="identity(vehicle)"
+     class="vehicle-identity"
+     th:with="coverPhotos=${@vehiclePhotoService.list(vehicle.chassisNo)},
+              cover=${coverPhotos != null and !#lists.isEmpty(coverPhotos) ? coverPhotos[0] : null}">
+        <div class="vehicle-identity-copy">
+            <strong th:replace="shared/vehicle-facts :: name(${vehicle})">Toyota Land Cruiser</strong>
+            <div class="vehicle-identity-meta">
+                <a th:replace="shared/chassis-link :: chassisLink(${vehicle.chassisNo})">TRJ250-0025161</a>
+                <span class="vehicle-stock"
+                      th:if="${vehicle.stockNo != null and !#strings.isEmpty(vehicle.stockNo)}"
+                      th:text="${vehicle.stockNo}">V0001</span>
+            </div>
+        </div>
+        <a class="vehicle-avatar"
+           th:href="@{/photos/{c}(c=${vehicle.chassisNo})}"
+           th:title="${cover != null ? 'Vehicle photo' : 'No photo yet'}">
+            <img th:if="${cover != null and cover.storedName != null and !#strings.isEmpty(cover.storedName)}"
+                 th:src="@{/photos/documents/{name}(name=${cover.storedName})}"
+                 alt="Vehicle photo">
+            <span th:unless="${cover != null and cover.storedName != null and !#strings.isEmpty(cover.storedName)}"
+                  class="vehicle-avatar-fallback" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3.5 14.5 5.2 9.2A2 2 0 0 1 7.1 8h9.8a2 2 0 0 1 1.9 1.2l1.7 5.3"/>
+                    <path d="M4 14.5h16V18a1 1 0 0 1-1 1h-1.2a1 1 0 0 1-1-1v-.4H7.2V18a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/>
+                    <circle cx="7.5" cy="16.2" r="1.1"/>
+                    <circle cx="16.5" cy="16.2" r="1.1"/>
+                </svg>
+            </span>
+        </a>
+</div>
+</body>
+</html>

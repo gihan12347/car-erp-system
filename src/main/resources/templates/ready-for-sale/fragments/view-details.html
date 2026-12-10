@@ -38,7 +38,7 @@
                 </div>
                 <div>
                     <small>Engine</small>
-                    <strong th:text="${vehicle.engineSize != null and !#strings.isEmpty(vehicle.engineSize) ? vehicle.engineSize : dash}">—</strong>
+                    <strong th:text="${vehicle.engineSize != null and !#strings.isEmpty(vehicle.engineSize) ? vehicle.engineCc : dash}">—</strong>
                 </div>
             </div>
         </div>
@@ -66,7 +66,7 @@
                 <li><span>Make</span><strong th:text="${vehicle.make != null and !#strings.isEmpty(vehicle.make) ? vehicle.make : dash}">—</strong></li>
                 <li><span>Model</span><strong th:text="${vehicle.model != null and !#strings.isEmpty(vehicle.model) ? vehicle.model : dash}">—</strong></li>
                 <li><span>Grade</span><strong th:text="${vehicle.grade != null and !#strings.isEmpty(vehicle.grade) ? vehicle.grade : dash}">—</strong></li>
-                <li><span>Year</span><strong th:text="${vehicle.year != null and !#strings.isEmpty(vehicle.year) ? vehicle.year : dash}">—</strong></li>
+                <li><span>Year</span><strong th:text="${vehicle.year != null and !#strings.isEmpty(vehicle.year) ? vehicle.yearValue : dash}">—</strong></li>
                 <li><span>Body type</span><strong th:text="${vehicle.bodyStyle != null and !#strings.isEmpty(vehicle.bodyStyle) ? vehicle.bodyStyle : dash}">—</strong></li>
             </ul>
         </div>
@@ -84,7 +84,7 @@
         <div class="detail-spec-group">
             <h3>Powertrain</h3>
             <ul class="detail-spec-list">
-                <li><span>Engine</span><strong th:text="${vehicle.engineSize != null and !#strings.isEmpty(vehicle.engineSize) ? vehicle.engineSize : dash}">—</strong></li>
+                <li><span>Engine</span><strong th:text="${vehicle.engineSize != null and !#strings.isEmpty(vehicle.engineSize) ? vehicle.engineCc : dash}">—</strong></li>
                 <li><span>Fuel</span><strong th:text="${vehicle.fuel != null and !#strings.isEmpty(vehicle.fuel) ? vehicle.fuel : dash}">—</strong></li>
                 <li><span>Transmission</span><strong th:text="${vehicle.transmissionLabel != null and !#strings.isEmpty(vehicle.transmissionLabel) ? vehicle.transmissionLabel : dash}">—</strong></li>
                 <li><span>Drive</span><strong th:text="${vehicle.driveSystem != null and !#strings.isEmpty(vehicle.driveSystem) ? vehicle.driveSystem : dash}">—</strong></li>
@@ -123,14 +123,7 @@
         </div>
     </article>
 
-    <div class="import-view-actions">
-        <a th:if="${stageNav != null and stageNav.nextUrl != null}"
-           th:href="${stageNav.nextUrl}"
-           class="panel-btn import-form-submit">
-            <span th:text="${stageNav.nextLabel}">Continue listing</span>
-            <i class="fa-solid fa-chevron-right"></i>
-        </a>
-    </div>
+    <div th:replace="import-pipeline/fragments/form-actions :: stageReviewActions"></div>
 </section>
 
 </body>

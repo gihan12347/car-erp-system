@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="shared/head :: head(${pageTitle})"></head>
+<body>
+<div class="app-shell">
+    <aside th:replace="shared/sidebar :: sidebar(${activeMenu})"></aside>
+    <div class="app-main">
+        <header th:replace="shared/topbar :: topbar"></header>
+        <main class="page-content import-board">
+            <div class="import-hero">
+                <div>
+                    <p class="import-kicker">Dashboard</p>
+                    <h1 th:text="${listTitle}">Total vehicles</h1>
+                    <p th:text="${periodLabel + ' · ' + listTotal + (listTotal == 1 ? ' vehicle' : ' vehicles')}">All time · 1 vehicle</p>
+                </div>
+                <a class="import-tool is-quiet" th:href="@{/dashboard(period=${period})}">
+                    <span>Dashboard</span>
+                </a>
+            </div>
+
+            <form method="get" th:action="@{/stock}" class="import-toolbar">
+                <input type="hidden" name="period" th:value="${period}">
+                <input th:if="${scope != null and !#strings.isEmpty(scope)}" type="hidden" name="scope" th:value="${scope}">
+                <label class="import-search">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="6.5"/>
+                        <path d="M16 16.5 20 20.5"/>
+                    </svg>
+                    <input type="search" name="q" th:value="${searchQuery}"
+                           placeholder="Search chassis, model, or vehicle no">
+                </label>
+                <button type="submit" class="import-tool">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                        <circle cx="11" cy="11" r="6.5"/>
+                        <path d="M16 16.5 20 20.5"/>
+                    </svg>
+                    <span>Search</span>
+                </button>
+                <a th:if="${searchQuery != null and !#strings.isEmpty(searchQuery)}"
+                   th:href="@{/stock(period=${period}, scope=${scope})}" class="import-tool is-quiet">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round">
+                        <path d="M6 6l12 12M18 6 6 18"/>
+                    </svg>
+                    <span>Clear</span>
+                </a>
+            </form>
+
+            <article class="panel import-panel stock-panel">
+                <div class="stock-list" th:if="${!rows.isEmpty()}">
+                    <article class="stock-card" th:each="row : ${rows}">
+                        <div class="stock-card-head">
+                            <div th:replace="shared/vehicle-identity :: identity(${row.vehicle})"></div>
+                            <a class="pill stock-status"
+                               th:classappend="${row.statusTone}"
+                               th:href="${row.viewPath}"
+                               th:text="${row.statusLabel}">Customs</a>
+                        </div>
+                        <dl th:replace="shared/vehicle-facts :: specs(${row.vehicle})"></dl>
+                    </article>
+                </div>
+                <div th:replace="shared/list-pager :: pager"></div>
+                <div class="import-empty" th:if="${rows.isEmpty()}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5 7 8h10l3 8.5"/><path d="M6 16.5h12"/><circle cx="8" cy="17.2" r="1.2"/><circle cx="16" cy="17.2" r="1.2"/></svg>
+                    <p th:if="${searchQuery != null and !#strings.isEmpty(searchQuery)}">No vehicles match that search.</p>
+                    <p th:if="${searchQuery == null or #strings.isEmpty(searchQuery)}" th:text="${emptyLead}">No vehicles in this period.</p>
+                </div>
+            </article>
+        </main>
+    </div>
+</div>
+<script th:src="@{/js/shared/app.js(v=20260905k)}"></script>
+</body>
+</html>

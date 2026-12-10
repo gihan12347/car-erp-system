@@ -21,7 +21,7 @@
                 </div>
                 <div th:replace="shared/pipeline-delete :: pipelineDeleteBtn(
                         @{/customs/{c}/delete(c=${vehicle.chassisNo})},
-                        'Delete customs clearance data? Preparation and sale pipeline data will also be deleted.')"></div>
+                        'Delete this vehicle and its extra costs? Pipeline data will also be removed. This cannot be undone.')"></div>
             </div>
 
             <div th:replace="customs-pipeline/fragments/pipeline :: clearancePipelineSteps(

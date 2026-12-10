@@ -12,9 +12,8 @@
     </a>
     <button type="submit" class="panel-btn import-form-submit"
             th:id="${buttonId}"
-            th:disabled="${buttonId != null and buttonId == 'saveInspectionBtn'}"
-            th:text="${saveLabel != null and !#strings.isEmpty(saveLabel) ? saveLabel : 'Save & continue'}">
-        Save &amp; continue
+            th:disabled="${buttonId != null and buttonId == 'saveInspectionBtn'}">
+        Save and update
     </button>
     <button th:replace="import-pipeline/fragments/form-actions :: pipelineSkip(${stageKey}, '/workshop-yard/')"></button>
 </th:block>

@@ -66,6 +66,7 @@ public class DatabaseSchemaUpdater implements CommandLineRunner {
         createAppSettingsTable();
         createVehicleShareLinksTable();
         createVehicleExtraCostsTable();
+        keepCommonVehicleDetailsOnVehicle();
     }
 
     private void addClearanceInvoiceOtherColumn() {
@@ -898,6 +899,85 @@ public class DatabaseSchemaUpdater implements CommandLineRunner {
             return columnType != null && columnType.toLowerCase().startsWith("bit");
         } catch (Exception ex) {
             return false;
+        }
+    }
+
+    private void keepCommonVehicleDetailsOnVehicle() {
+        copyFact("pre_shipment_inspections", "make", "make", 80);
+        copyFact("pre_shipment_inspections", "model", "model", 80);
+        copyFact("pre_shipment_inspections", "engine_capacity", "engine_size", 40);
+        copyFact("pre_shipment_inspections", "fuel_type", "fuel", 40);
+        copyFact("pre_shipment_inspections", "body_colour", "color", 40);
+        copyFact("pre_shipment_inspections", "first_registration", "model_year", 40);
+        copyFact("clearance_documents", "jevic_make", "make", 80);
+        copyFact("clearance_documents", "jevic_model", "model", 80);
+        copyFact("clearance_jevic_inspections", "jevic_engine_capacity", "engine_size", 40);
+        copyFact("clearance_jevic_inspections", "jevic_first_registration", "model_year", 40);
+        copyFact("inspection_certificates", "make", "make", 80);
+        copyFact("inspection_certificates", "model", "model", 80);
+        copyFact("inspection_certificates", "engine_capacity", "engine_size", 40);
+        copyFact("inspection_certificates", "first_registration", "model_year", 40);
+        copyFact("standards_certificates", "make", "make", 80);
+        copyFact("standards_certificates", "model", "model", 80);
+        copyFact("export_certificates", "make", "make", 80);
+        copyFact("export_certificates", "model", "model", 80);
+        copyFact("export_certificates", "engine_capacity", "engine_size", 40);
+        copyFact("export_certificates", "fuel_type", "fuel", 40);
+        copyFact("export_certificates", "first_reg_date", "model_year", 40);
+        copyFact("export_certificates", "seating_capacity", "seats", 20);
+        copyFact("export_certificates", "length_cm", "length_cm", 10);
+        copyFact("export_certificates", "width_cm", "width_cm", 10);
+        copyFact("export_certificates", "height_cm", "height_cm", 10);
+        copyFact("grade_searches", "grade", "grade", 80);
+
+        dropFact("pre_shipment_inspections", "make");
+        dropFact("pre_shipment_inspections", "model");
+        dropFact("pre_shipment_inspections", "engine_capacity");
+        dropFact("pre_shipment_inspections", "fuel_type");
+        dropFact("pre_shipment_inspections", "body_colour");
+        dropFact("pre_shipment_inspections", "first_registration");
+        dropFact("inspection_certificates", "make");
+        dropFact("inspection_certificates", "model");
+        dropFact("inspection_certificates", "engine_capacity");
+        dropFact("inspection_certificates", "first_registration");
+        dropFact("standards_certificates", "make");
+        dropFact("standards_certificates", "model");
+        dropFact("export_certificates", "make");
+        dropFact("export_certificates", "model");
+        dropFact("export_certificates", "engine_capacity");
+        dropFact("export_certificates", "fuel_type");
+        dropFact("export_certificates", "first_reg_date");
+        dropFact("export_certificates", "seating_capacity");
+        dropFact("export_certificates", "length_cm");
+        dropFact("export_certificates", "width_cm");
+        dropFact("export_certificates", "height_cm");
+        dropFact("grade_searches", "grade");
+    }
+
+    private void copyFact(String table, String column, String vehicleColumn, int maxLength) {
+        if (!hasTableColumn(table, column) || !hasTableColumn("vehicles", vehicleColumn)) {
+            return;
+        }
+        try {
+            jdbcTemplate.update(
+                    "UPDATE vehicles v JOIN " + table + " s ON s.chassis_no = v.chassis_no "
+                            + "SET v." + vehicleColumn + " = LEFT(TRIM(s." + column + "), " + maxLength + ") "
+                            + "WHERE s." + column + " IS NOT NULL AND TRIM(s." + column + ") <> ''"
+            );
+        } catch (Exception ex) {
+            log.warn("Could not copy {}.{} onto vehicles.{}: {}", table, column, vehicleColumn, ex.getMessage());
+        }
+    }
+
+    private void dropFact(String table, String column) {
+        if (!hasTableColumn(table, column)) {
+            return;
+        }
+        try {
+            jdbcTemplate.execute("ALTER TABLE " + table + " DROP COLUMN " + column);
+            log.info("Removed duplicate column {}.{}", table, column);
+        } catch (Exception ex) {
+            log.warn("Could not drop {}.{}: {}", table, column, ex.getMessage());
         }
     }
 

@@ -185,6 +185,14 @@ public class ReportService {
         );
     }
 
+    public String placeOf(Vehicle vehicle) {
+        if (vehicle == null || vehicle.getChassisNo() == null) {
+            return IMPORT;
+        }
+        SaleListing listing = saleListingRepository.findById(vehicle.getChassisNo()).orElse(null);
+        return placeOf(vehicle, listing);
+    }
+
     public String placeOf(Vehicle vehicle, SaleListing listing) {
         if (listing != null && listing.isSold()) {
             return SOLD;

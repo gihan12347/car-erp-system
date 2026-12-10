@@ -67,7 +67,7 @@ class IntakePlanServiceTest {
                     FlowPipeline.IMPORT.getCurrentBase(),
                     PipelineStageUtils.IMPORT_STAGE_KEYS,
                     FlowStage.AUCTION.getStageKey());
-            assertEquals("/import/ABC1?stage=jevic", next);
+            assertEquals("/jevic/ABC1?hub=1", next);
         } finally {
             PipelineStageUtils.setSkippedStagesLookup(null);
         }

@@ -675,7 +675,7 @@ public class VehicleSummaryService {
 
     private List<SpecLine> highlightsFor(Vehicle vehicle) {
         List<SpecLine> lines = new ArrayList<SpecLine>();
-        addSpec(lines, "Year", vehicle.getYear());
+        addSpec(lines, "Year", vehicle.getYearValue());
         addSpec(lines, "Mileage", vehicle.getMileage());
         addSpec(lines, "Grade", vehicle.getGrade());
         addSpec(lines, "Transmission", vehicle.getTransmissionLabel());
@@ -684,89 +684,24 @@ public class VehicleSummaryService {
     }
 
     private List<SpecLine> specsFor(Vehicle vehicle) {
-        RegistrationCertificate book = registrationCertificateService.findByChassisNo(vehicle.getChassisNo());
-        if (book != null) {
-            return bookSpecs(book, vehicle);
-        }
         List<SpecLine> lines = new ArrayList<SpecLine>();
-        addSpec(lines, "Make", vehicle.getMake());
-        addSpec(lines, "Model", vehicle.getModel());
-        addSpec(lines, "Grade", vehicle.getGrade());
-        addSpec(lines, "Model code", vehicle.getModelCode());
-        addSpec(lines, "Year", vehicle.getYear());
-        addSpec(lines, "Mileage", vehicle.getMileage());
-        addSpec(lines, "Color", vehicle.getColor());
-        addSpec(lines, "Engine", vehicle.getEngineSize());
-        addSpec(lines, "Transmission", vehicle.getTransmissionLabel());
-        addSpec(lines, "Fuel", vehicle.getFuel());
-        addSpec(lines, "Doors", vehicle.getDoors());
-        addSpec(lines, "Seats", vehicle.getSeats());
-        addSpec(lines, "Drive", vehicle.getDriveSystem());
-        addSpec(lines, "Body", vehicle.getBodyStyle());
-        addSpec(lines, "Auction house", vehicle.getAuctionHouse());
-        addSpec(lines, "Lot", vehicle.getLotNo());
-        addSpec(lines, "Auction grade", vehicle.getAuctionGrade());
-        addSpec(lines, "Exterior grade", vehicle.getExteriorGrade());
-        addSpec(lines, "Interior grade", vehicle.getInteriorGrade());
-        addSpec(lines, "Interior color", vehicle.getInteriorColor());
-        addSpec(lines, "Inspection", vehicle.getInspection());
-        addSpec(lines, "History", vehicle.getHistory());
-        addSpec(lines, "Registration", vehicle.getRegistrationMonth());
-        addSpec(lines, "Warranty", vehicle.getWarranty());
-        addSpec(lines, "A/C", vehicle.getAcType());
-        String size = dimensions(vehicle);
-        if (size != null) {
-            lines.add(new SpecLine("Size (cm)", size));
-        }
-        addSpec(lines, "Equipment", vehicle.getEquipment());
+        lines.add(shown("Make", vehicle.getMake()));
+        lines.add(shown("Model", vehicle.getModel()));
+        lines.add(shown("Engine capacity", vehicle.getEngineCc()));
+        lines.add(shown("Fuel type", vehicle.getFuel()));
+        lines.add(shown("Exterior colour", vehicle.getColor()));
+        lines.add(shown("Year (first registration)", vehicle.getYearValue()));
+        lines.add(shown("Seating capacity", vehicle.getSeats()));
+        lines.add(shown("Length", vehicle.getLengthCm()));
+        lines.add(shown("Width", vehicle.getWidthCm()));
+        lines.add(shown("Height", vehicle.getHeightCm()));
+        lines.add(shown("Grade", vehicle.getGrade()));
         return lines;
     }
 
-    private List<SpecLine> bookSpecs(RegistrationCertificate book, Vehicle vehicle) {
-        List<SpecLine> lines = new ArrayList<SpecLine>();
-        addSpec(lines, "CR number", book.getCrNo());
-        addSpec(lines, "Registration number", book.getRegistrationNo());
-        addSpec(lines, "Chassis", book.getChassisNo());
-        addSpec(lines, "Engine", book.getEngineNo());
-        addSpec(lines, "Class of vehicle", book.getClassOfVehicle());
-        addSpec(lines, "Taxation class", book.getTaxationClass());
-        addSpec(lines, "Status when registered", book.getStatusWhenRegistered());
-        addSpec(lines, "Make", firstText(book.getMake(), vehicle.getMake()));
-        addSpec(lines, "Model", firstText(book.getModel(), vehicle.getModel()));
-        addSpec(lines, "Manufacturer description", book.getManufacturesDescription());
-        addSpec(lines, "Colour", firstText(book.getColour(), vehicle.getColor()));
-        addSpec(lines, "Type of body", book.getTypeOfBody());
-        addSpec(lines, "Fuel", book.getFuelType());
-        addSpec(lines, "Cylinder capacity", book.getCylinderCapacity());
-        addSpec(lines, "Seats", book.getSeatingCapacity());
-        addSpec(lines, "Year of manufacture", firstText(book.getYearOfManufacture(), vehicle.getYear()));
-        addSpec(lines, "Country of origin", book.getCountryOfOrigin());
-        addSpec(lines, "Date of first registration", book.getDateOfFirstRegistration());
-        addSpec(lines, "Mileage", firstText(book.getMileage(), vehicle.getMileage()));
-        addSpec(lines, "Length", book.getLength());
-        addSpec(lines, "Width", book.getWidth());
-        addSpec(lines, "Height", book.getHeight());
-        addSpec(lines, "Wheel base", book.getWheelBase());
-        addSpec(lines, "Over hang", book.getOverHang());
-        addSpec(lines, "Unladen weight", book.getWeightUnladen());
-        addSpec(lines, "Gross weight", book.getWeightGross());
-        addSpec(lines, "Tyre size front", book.getTyreSizeFront());
-        addSpec(lines, "Tyre size rear", book.getTyreSizeRear());
-        addSpec(lines, "Tyre size single", book.getTyreSizeSingle());
-        addSpec(lines, "Tyre size dual", book.getTyreSizeDual());
-        addSpec(lines, "Absolute owner", book.getAbsoluteOwner());
-        addSpec(lines, "Current owner", book.getCurrentOwnerAddressIdNo());
-        addSpec(lines, "Previous owners", book.getPreviousOwners());
-        addSpec(lines, "Conditions", book.getConditionsSpecialNotes());
-        addSpec(lines, "Provincial council", book.getProvincialCouncil());
-        addSpec(lines, "Taxes payable", book.getTaxesPayable());
-        addSpec(lines, "Printed date", book.getPrintedDate());
-        return lines;
-    }
-
-    private static String firstText(String primary, String fallback) {
-        String value = text(primary);
-        return value != null ? value : text(fallback);
+    private static SpecLine shown(String label, String value) {
+        String text = text(value);
+        return new SpecLine(label, text == null ? "—" : text);
     }
 
     private List<String> notesFor(Vehicle vehicle, SaleListing listing) {
@@ -792,16 +727,6 @@ public class VehicleSummaryService {
         if (text != null) {
             lines.add(new SpecLine(label, text));
         }
-    }
-
-    private static String dimensions(Vehicle vehicle) {
-        String length = text(vehicle.getLengthCm());
-        String width = text(vehicle.getWidthCm());
-        String height = text(vehicle.getHeightCm());
-        if (length == null && width == null && height == null) {
-            return null;
-        }
-        return (length == null ? "—" : length) + " × " + (width == null ? "—" : width) + " × " + (height == null ? "—" : height);
     }
 
     private static String titleFor(Vehicle vehicle) {

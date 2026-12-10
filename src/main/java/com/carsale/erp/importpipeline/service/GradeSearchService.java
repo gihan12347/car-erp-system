@@ -2,6 +2,7 @@ package com.carsale.erp.importpipeline.service;
 
 import com.carsale.erp.importpipeline.model.GradeSearch;
 import com.carsale.erp.importpipeline.repository.GradeSearchRepository;
+import com.carsale.erp.importpipeline.util.VehicleFacts;
 import com.carsale.erp.shared.document.SheetDocumentStorageService;
 import com.carsale.erp.shared.utils.Utils;
 import com.carsale.erp.shared.vehicle.Vehicle;
@@ -19,7 +20,9 @@ public class GradeSearchService {
     private final SheetDocumentStorageService documentStorageService;
 
     public GradeSearch findByChassisNo(String chassisNo) {
-        return Utils.findByChassisNo(chassisNo, gradeSearchRepository, null);
+        GradeSearch record = Utils.findByChassisNo(chassisNo, gradeSearchRepository, null);
+        paint(record);
+        return record;
     }
 
     public GradeSearch prepareForm(String chassisNo) {
@@ -32,8 +35,8 @@ public class GradeSearchService {
             record = new GradeSearch();
             record.setChassisNo(chassisNo);
             record.setChassisNumber(vehicle.getChassisNo());
-            record.setGrade(vehicle.getGrade());
         }
+        VehicleFacts.paintGrade(record, vehicle);
         return record;
     }
 
@@ -67,17 +70,18 @@ public class GradeSearchService {
             existing = incoming;
             existing.setChassisNo(chassisNo);
         }
+        VehicleFacts.captureGrade(vehicle, incoming);
         GradeSearch saved = gradeSearchRepository.save(existing);
-        applyGradeToVehicle(vehicle, saved.getGrade());
+        vehicleRepository.save(vehicle);
         return saved;
     }
 
-    private void applyGradeToVehicle(Vehicle vehicle, String grade) {
-        if (grade == null || grade.trim().isEmpty()) {
+    private void paint(GradeSearch record) {
+        if (record == null || record.getChassisNo() == null || record.getChassisNo().trim().isEmpty()) {
             return;
         }
-        vehicle.setGrade(grade.trim());
-        vehicleRepository.save(vehicle);
+        vehicleRepository.findById(record.getChassisNo().trim())
+                .ifPresent(vehicle -> VehicleFacts.paintGrade(record, vehicle));
     }
 
     private void keepStoredDocument(GradeSearch incoming, GradeSearch existing) {
@@ -91,6 +95,16 @@ public class GradeSearchService {
 
     private void copyFields(GradeSearch source, GradeSearch target) {
         target.setChassisNumber(source.getChassisNumber());
+        target.setMake(source.getMake());
+        target.setModel(source.getModel());
+        target.setEngineCapacity(source.getEngineCapacity());
+        target.setFuelType(source.getFuelType());
+        target.setExteriorColour(source.getExteriorColour());
+        target.setFirstRegistration(source.getFirstRegistration());
+        target.setSeatingCapacity(source.getSeatingCapacity());
+        target.setLengthCm(source.getLengthCm());
+        target.setWidthCm(source.getWidthCm());
+        target.setHeightCm(source.getHeightCm());
         target.setGrade(source.getGrade());
         target.setOcrText(source.getOcrText());
         target.setDocumentOriginalName(source.getDocumentOriginalName());

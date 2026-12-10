@@ -1,12 +1,67 @@
 package com.carsale.erp.shared.vehicle;
 
+import java.util.Locale;
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.carsale.erp.shared.regex.RegexConstants;
 
 final class VehicleFieldNormalizer {
 
+    private static final Pattern YEAR_PATTERN = Pattern.compile("(?:19|20)\\d{2}");
+    private static final Pattern KW_PER_LITRE = Pattern.compile("(?i)(\\d+(?:\\.\\d+)?)\\s*k\\s*w\\s*/\\s*l");
+    private static final Pattern LITRE_UNIT = Pattern.compile("(?i)(\\d+(?:\\.\\d+)?)\\s*(?:litres?|liters?|ℓ|l)\\b");
+
     private VehicleFieldNormalizer() {
+    }
+
+    static String displayYear(String value) {
+        String trimmed = trimTo(value, 40);
+        if (trimmed == null) {
+            return null;
+        }
+        Matcher matcher = YEAR_PATTERN.matcher(trimmed);
+        if (matcher.find()) {
+            return matcher.group();
+        }
+        return trimmed;
+    }
+
+    /** Litres such as 0.65KW/L are shown as cubic centimetres (0.65 × 1000 = 650cc). */
+    static String displayEngineCc(String value) {
+        String trimmed = trimTo(value, 40);
+        if (trimmed == null) {
+            return null;
+        }
+        String compact = trimmed.replace(" ", "").replace(",", "");
+        if (compact.toLowerCase(Locale.ROOT).contains("cc")) {
+            String digits = compact.replaceAll("[^0-9]", "");
+            return digits.isEmpty() ? trimmed : digits.replaceFirst("^0+(?=\\d)", "") + "cc";
+        }
+        Matcher kw = KW_PER_LITRE.matcher(trimmed);
+        if (kw.find()) {
+            return litresToCc(kw.group(1));
+        }
+        Matcher litre = LITRE_UNIT.matcher(trimmed);
+        if (litre.find()) {
+            return litresToCc(litre.group(1));
+        }
+        Matcher number = Pattern.compile("(\\d+(?:\\.\\d+)?)").matcher(compact);
+        if (number.find()) {
+            String token = number.group(1);
+            double parsed = Double.parseDouble(token);
+            if (token.contains(".") && parsed > 0 && parsed < 20) {
+                return litresToCc(token);
+            }
+            if (!token.contains(".") && parsed >= 50) {
+                return Math.round(parsed) + "cc";
+            }
+        }
+        return trimmed;
+    }
+
+    private static String litresToCc(String litres) {
+        return Math.round(Double.parseDouble(litres) * 1000d) + "cc";
     }
 
     static void normalize(Vehicle vehicle) {

@@ -8,6 +8,7 @@ import javax.persistence.Entity;
 import javax.persistence.Id;
 import javax.persistence.Lob;
 import javax.persistence.Table;
+import javax.persistence.Transient;
 
 @Setter
 @Getter
@@ -27,21 +28,38 @@ public class InspectionCertificate {
     @Column(columnDefinition = "TEXT")
     private String inspectionBranch;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String make;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String model;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String engineCapacity;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
+    private String fuelType;
+
+    @Transient
+    private String exteriorColour;
+
+    @Transient
     private String firstRegistration;
+
+    @Transient
+    private String seatingCapacity;
+
+    @Transient
+    private String lengthCm;
+
+    @Transient
+    private String widthCm;
+
+    @Transient
+    private String heightCm;
+
+    @Transient
+    private String grade;
 
     @Lob
     @Column(columnDefinition = "TEXT")

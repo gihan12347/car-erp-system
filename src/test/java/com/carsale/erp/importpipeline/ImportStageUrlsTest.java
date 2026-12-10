@@ -83,7 +83,7 @@ class ImportStageUrlsTest {
 
         String url = ImportStageUrls.redirectAfterOdometerSave("ABC123", keys);
 
-        assertEquals("/customs/ABC123", url);
+        assertEquals("/coi/ABC123?hub=1", url);
     }
 
     @Test
@@ -102,7 +102,7 @@ class ImportStageUrlsTest {
 
         String url = ImportStageUrls.redirectAfterCoiSave("ABC123", keys);
 
-        assertEquals("/customs/ABC123", url);
+        assertEquals("/standards/ABC123?hub=1", url);
     }
 
     @Test
@@ -193,7 +193,7 @@ class ImportStageUrlsTest {
 
         String url = ImportStageUrls.redirectAfterExportSave("ABC123", keys);
 
-        assertEquals("/import/ABC123?stage=grade", url);
+        assertEquals("/grade/ABC123?hub=1", url);
     }
 
     @Test
@@ -212,7 +212,7 @@ class ImportStageUrlsTest {
 
         String url = ImportStageUrls.redirectAfterGradeSave("ABC123", keys);
 
-        assertEquals("/import/ABC123?stage=photos", url);
+        assertEquals("/photos/ABC123?hub=1", url);
     }
 
     private static PipelineStage stage(String key, int sortOrder) {

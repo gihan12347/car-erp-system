@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<strong th:fragment="name(vehicle)"
+        class="vehicle-name"
+        th:with="make=${vehicle != null and vehicle.make != null ? #strings.trim(vehicle.make) : ''},
+                 model=${vehicle != null and vehicle.model != null ? #strings.trim(vehicle.model) : ''}"
+        th:text="${!#strings.isEmpty(make) and !#strings.isEmpty(model) and !#strings.containsIgnoreCase(model, make) ? make + ' ' + model : (!#strings.isEmpty(make) ? (!#strings.isEmpty(model) ? model : make) : (!#strings.isEmpty(model) ? model : '—'))}">
+    Toyota Raize
+</strong>
+
+<dl th:fragment="specs(vehicle)" class="vehicle-facts" th:if="${vehicle != null}">
+    <div th:if="${vehicle.engineSize != null and !#strings.isEmpty(vehicle.engineSize)}"><dt>Engine</dt><dd th:text="${vehicle.engineCc}">650cc</dd></div>
+    <div th:if="${vehicle.fuel != null and !#strings.isEmpty(vehicle.fuel)}"><dt>Fuel</dt><dd th:text="${vehicle.fuel}">Petrol</dd></div>
+    <div th:if="${vehicle.color != null and !#strings.isEmpty(vehicle.color)}"><dt>Colour</dt><dd th:text="${vehicle.color}">White</dd></div>
+    <div th:if="${vehicle.year != null and !#strings.isEmpty(vehicle.year)}"><dt>Year</dt><dd th:text="${vehicle.yearValue}">2020</dd></div>
+    <div th:if="${vehicle.seats != null and !#strings.isEmpty(vehicle.seats)}"><dt>Seats</dt><dd th:text="${vehicle.seats}">5</dd></div>
+    <div th:if="${vehicle.grade != null and !#strings.isEmpty(vehicle.grade)}"><dt>Grade</dt><dd th:text="${vehicle.grade}">G</dd></div>
+    <div th:if="${vehicle.lengthCm != null and !#strings.isEmpty(vehicle.lengthCm)}"><dt>Length</dt><dd th:text="${vehicle.lengthCm}">399</dd></div>
+    <div th:if="${vehicle.widthCm != null and !#strings.isEmpty(vehicle.widthCm)}"><dt>Width</dt><dd th:text="${vehicle.widthCm}">169</dd></div>
+    <div th:if="${vehicle.heightCm != null and !#strings.isEmpty(vehicle.heightCm)}"><dt>Height</dt><dd th:text="${vehicle.heightCm}">162</dd></div>
+</dl>
+
+<dl th:fragment="facts(vehicle)" class="vehicle-facts" th:if="${vehicle != null}">
+    <div><dt>Make</dt><dd th:text="${vehicle.make != null and !#strings.isEmpty(vehicle.make) ? vehicle.make : '—'}">Toyota</dd></div>
+    <div><dt>Model</dt><dd th:text="${vehicle.model != null and !#strings.isEmpty(vehicle.model) ? vehicle.model : '—'}">Raize</dd></div>
+    <div><dt>Engine</dt><dd th:text="${vehicle.engineSize != null and !#strings.isEmpty(vehicle.engineSize) ? vehicle.engineCc : '—'}">650cc</dd></div>
+    <div><dt>Fuel</dt><dd th:text="${vehicle.fuel != null and !#strings.isEmpty(vehicle.fuel) ? vehicle.fuel : '—'}">Petrol</dd></div>
+    <div><dt>Colour</dt><dd th:text="${vehicle.color != null and !#strings.isEmpty(vehicle.color) ? vehicle.color : '—'}">White</dd></div>
+    <div><dt>Year</dt><dd th:text="${vehicle.year != null and !#strings.isEmpty(vehicle.year) ? vehicle.yearValue : '—'}">2020</dd></div>
+    <div><dt>Seats</dt><dd th:text="${vehicle.seats != null and !#strings.isEmpty(vehicle.seats) ? vehicle.seats : '—'}">5</dd></div>
+    <div><dt>Grade</dt><dd th:text="${vehicle.grade != null and !#strings.isEmpty(vehicle.grade) ? vehicle.grade : '—'}">G</dd></div>
+    <div><dt>Length</dt><dd th:text="${vehicle.lengthCm != null and !#strings.isEmpty(vehicle.lengthCm) ? vehicle.lengthCm : '—'}">399</dd></div>
+    <div><dt>Width</dt><dd th:text="${vehicle.widthCm != null and !#strings.isEmpty(vehicle.widthCm) ? vehicle.widthCm : '—'}">169</dd></div>
+    <div><dt>Height</dt><dd th:text="${vehicle.heightCm != null and !#strings.isEmpty(vehicle.heightCm) ? vehicle.heightCm : '—'}">162</dd></div>
+</dl>
+
+</body>
+</html>

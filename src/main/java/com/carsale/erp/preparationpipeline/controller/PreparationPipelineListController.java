@@ -2,6 +2,7 @@ package com.carsale.erp.preparationpipeline.controller;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.carsale.erp.preparationpipeline.service.PreparationProgressService;
 import com.carsale.erp.shared.model.PipelineStage;
@@ -30,6 +31,7 @@ import com.carsale.erp.shared.vehicle.VehicleIntake;
 import com.carsale.erp.shared.vehicle.VehicleStage;
 import com.carsale.erp.shared.dto.PreparationProgress;
 import com.carsale.erp.preparationpipeline.service.VehicleInspectionService;
+import com.carsale.erp.report.ReportService;
 import com.carsale.erp.shared.vehicle.VehicleService;
 import com.carsale.erp.shared.settings.BusinessType;
 import com.carsale.erp.shared.settings.BusinessTypeService;
@@ -54,20 +56,27 @@ public class PreparationPipelineListController {
     private final RegistrationCertificateService registrationCertificateService;
     private final RegisteredProgressService registeredProgressService;
     private final BusinessTypeService businessTypeService;
+    private final ReportService reportService;
 
     @GetMapping("/workshop-yard")
     public String list(
             @RequestParam(value = "q", required = false) String query,
+            @RequestParam(value = "status", required = false) String status,
             @RequestParam(value = "page", required = false) String page,
             Model model
     ) {
+        String selected = pipelineStatus(status);
         List<Vehicle> vehicles = preparationProgressService.listEligible(query);
         List<PreparationListRow> rows = new ArrayList<>();
         for (Vehicle vehicle : vehicles) {
             if (!registeredProgressService.readyForPreparation(vehicle)) {
                 continue;
             }
-            rows.add(new PreparationListRow(vehicle, preparationProgressService.progressFor(vehicle)));
+            PreparationProgress progress = preparationProgressService.progressFor(vehicle);
+            if (!matchesPipelineStatus(selected, ReportService.PREPARATION.equals(reportService.placeOf(vehicle)), progress.isPipelineCompleted())) {
+                continue;
+            }
+            rows.add(new PreparationListRow(vehicle, progress));
         }
         model.addAttribute("pageTitle", "Preparation pipeline");
         model.addAttribute("activeMenu", "workshop-yard");
@@ -75,7 +84,29 @@ public class PreparationPipelineListController {
         model.addAttribute("pipelineStages", pipelineStageService.list(PipelineStageService.FLOW_PREP));
         model.addAttribute("pipelineKeys", pipelineStageService.keys(PipelineStageService.FLOW_PREP));
         model.addAttribute("searchQuery", query == null ? "" : query.trim());
+        model.addAttribute("status", selected);
         return "preparation-pipeline/list";
+    }
+
+    private static String pipelineStatus(String status) {
+        if (status == null) {
+            return "";
+        }
+        String value = status.trim().toLowerCase(Locale.ROOT);
+        if ("open".equals(value) || "forward".equals(value)) {
+            return value;
+        }
+        return "";
+    }
+
+    private static boolean matchesPipelineStatus(String selected, boolean inStage, boolean movedOn) {
+        if ("open".equals(selected)) {
+            return inStage;
+        }
+        if ("forward".equals(selected)) {
+            return movedOn;
+        }
+        return true;
     }
 
     @GetMapping("/workshop-yard/new")
@@ -163,7 +194,7 @@ public class PreparationPipelineListController {
     public String delete(@PathVariable String chassisNo, RedirectAttributes redirectAttributes) {
         if (vehicleService.deleteFromFlow(chassisNo, PipelineStageService.FLOW_PREP)) {
             redirectAttributes.addFlashAttribute("notice",
-                    "Preparation data deleted. Sale pipeline data was also removed.");
+                    "Vehicle deleted. Its extra costs and pipeline data were also removed.");
         } else {
             redirectAttributes.addFlashAttribute("error", "Could not delete preparation data.");
         }
@@ -207,12 +238,20 @@ public class PreparationPipelineListController {
         if (stageKey == null) {
             return "redirect:/workshop-yard";
         }
-        if (FlowStage.WORKSHOP.getStageKey().equals(stageKey) && workshopService.hasJobs(chassisNo)) {
+        if (FlowStage.WORKSHOP.getStageKey().equals(stageKey)
+                && workshopService.hasJobs(chassisNo)
+                && PipelineStageUtils.isIncomplete(stageKey, status)) {
             preparationProgressService.syncVehicleStage(chassisNo);
             redirectAttributes.addFlashAttribute("successMessage",
                     "No workshop jobs. Workshop is complete. Continue with yard.");
             return "redirect:/yard/" + UriUtils.encodePathSegment(chassisNo, java.nio.charset.StandardCharsets.UTF_8)
                     + "?hub=1";
+        }
+        if (PipelineStageUtils.isIncomplete(stageKey, status)) {
+            String editUrl = PipelineStageService.editUrlFor(PipelineStageUtils.encode(chassisNo), stageKey);
+            if (editUrl != null) {
+                return "redirect:" + editUrl;
+            }
         }
         NavLinks nav = viewLinks(chassisNo, stageIndex, status, prepStages, FlowPipeline.PREP);
         model.addAttribute("pageTitle", nav.getStageLabel());

@@ -2,6 +2,7 @@ package com.carsale.erp.importpipeline.auction;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -18,6 +19,7 @@ import com.carsale.erp.shared.document.SheetDocumentStorageService;
 import com.carsale.erp.shared.vehicle.Vehicle;
 import com.carsale.erp.shared.vehicle.VehicleRepository;
 import java.util.Optional;
+import javax.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -49,7 +51,8 @@ class AuctionLotFieldSyncTest {
     @BeforeEach
     void setUp() {
         customsDocumentService = new CustomsDocumentService(
-                vehicleRepository, customsDocumentRepository, documentStorageService);
+                vehicleRepository, customsDocumentRepository, documentStorageService,
+                mock(EntityManager.class));
         exportCertificateService = new ExportCertificateService(
                 vehicleRepository, exportCertificateRepository, documentStorageService);
         certificateOfInspectionService = new CertificateOfInspectionService(
@@ -221,9 +224,10 @@ class AuctionLotFieldSyncTest {
         certificate.setEngineCapacity("650");
         certificateOfInspectionService.save(certificate);
 
+        assertThat(vehicle.getMake()).isEqualTo("Suzuki");
+        assertThat(vehicle.getModel()).isEqualTo("Every");
         assertThat(vehicle.getEngineSize()).isEqualTo("650");
-        assertThat(vehicle.getModel()).isEqualTo("Suzuki Every");
-        assertThat(vehicle.getModelCode()).isEqualTo("Every");
+        assertThat(vehicle.getModelCode()).isEqualTo("OLD-CODE");
         verify(vehicleRepository).save(vehicle);
     }
 
@@ -241,8 +245,8 @@ class AuctionLotFieldSyncTest {
         certificate.setModel("Suzuki Every");
         certificateOfInspectionService.save(certificate);
 
+        assertThat(vehicle.getMake()).isEqualTo("Suzuki");
         assertThat(vehicle.getModel()).isEqualTo("Suzuki Every");
-        assertThat(vehicle.getModelCode()).isEqualTo("Suzuki Every");
     }
 
     @Test
@@ -259,8 +263,9 @@ class AuctionLotFieldSyncTest {
         certificate.setModel("DA16T");
         certificateOfInspectionService.save(certificate);
 
-        assertThat(vehicle.getModel()).isEqualTo("Carry");
-        assertThat(vehicle.getModelCode()).isEqualTo("DA16T");
+        assertThat(vehicle.getModel()).isEqualTo("DA16T");
+        assertThat(vehicle.getMake()).isNull();
+        assertThat(vehicle.getModelCode()).isEqualTo("");
         assertThat(vehicle.getEngineSize()).isNull();
     }
 

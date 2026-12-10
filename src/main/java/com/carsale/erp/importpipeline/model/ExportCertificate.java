@@ -8,6 +8,7 @@ import javax.persistence.Entity;
 import javax.persistence.Id;
 import javax.persistence.Lob;
 import javax.persistence.Table;
+import javax.persistence.Transient;
 
 @Setter
 @Getter
@@ -42,20 +43,17 @@ public class ExportCertificate {
     @Column(columnDefinition = "TEXT")
     private String registrationDate;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String firstRegDate;
 
     @Lob
     @Column(columnDefinition = "TEXT")
     private String chassisVin;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String make;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String model;
 
     @Lob
@@ -78,8 +76,7 @@ public class ExportCertificate {
     @Column(columnDefinition = "TEXT")
     private String bodyType;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String seatingCapacity;
 
     @Lob
@@ -94,25 +91,26 @@ public class ExportCertificate {
     @Column(columnDefinition = "TEXT")
     private String grossWeightKg;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String lengthCm;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String widthCm;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String heightCm;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String engineCapacity;
 
-    @Lob
-    @Column(columnDefinition = "TEXT")
+    @Transient
     private String fuelType;
+
+    @Transient
+    private String exteriorColour;
+
+    @Transient
+    private String grade;
 
     @Lob
     @Column(columnDefinition = "TEXT")
