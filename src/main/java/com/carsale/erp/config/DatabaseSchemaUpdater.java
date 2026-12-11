@@ -32,6 +32,7 @@ public class DatabaseSchemaUpdater implements CommandLineRunner {
         createClearanceJevicInspectionsTable();
         createClearanceWorkingSheetsTable();
         createClearanceBillsOfLadingTable();
+        createClearanceChargeAdvicesTable();
         createPipelineFlowsTable();
         seedPipelineFlows();
         createPipelineStagesTable();
@@ -842,6 +843,43 @@ public class DatabaseSchemaUpdater implements CommandLineRunner {
             log.info("Verified table clearance_bills_of_lading");
         } catch (Exception ex) {
             log.warn("Could not create clearance_bills_of_lading: {}", ex.getMessage());
+        }
+    }
+
+    private void createClearanceChargeAdvicesTable() {
+        try {
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS clearance_charge_advices ("
+                            + "chassis_no VARCHAR(40) NOT NULL, "
+                            + "charge_advice_reference_no TEXT, "
+                            + "charge_advice_issue_date TEXT, "
+                            + "charge_advice_customer_name TEXT, "
+                            + "charge_advice_generated_by TEXT, "
+                            + "charge_advice_vessel_name TEXT, "
+                            + "charge_advice_in_bound_voyage TEXT, "
+                            + "charge_advice_out_bound_voyage TEXT, "
+                            + "charge_advice_chassis_no TEXT, "
+                            + "charge_advice_vessel_name_voyage TEXT, "
+                            + "charge_advice_date_of_discharge TEXT, "
+                            + "charge_advice_date_of_delivery TEXT, "
+                            + "charge_advice_mt_or_cbm TEXT, "
+                            + "charge_advice_invoice_details_json TEXT, "
+                            + "charge_advice_total_amount_usd TEXT, "
+                            + "charge_advice_total_amount_slr TEXT, "
+                            + "charge_advice_total_tax_slr TEXT, "
+                            + "charge_advice_total_invoice_slr TEXT, "
+                            + "charge_advice_conversion_rate TEXT, "
+                            + "charge_advice_conversion_date TEXT, "
+                            + "page6_original_name TEXT, "
+                            + "page6_stored_name TEXT, "
+                            + "page6_content_type TEXT, "
+                            + "ocr_text_page6 TEXT, "
+                            + "PRIMARY KEY (chassis_no)"
+                            + ") ENGINE=InnoDB ROW_FORMAT=DYNAMIC"
+            );
+            log.info("Verified table clearance_charge_advices");
+        } catch (Exception ex) {
+            log.warn("Could not create clearance_charge_advices: {}", ex.getMessage());
         }
     }
 

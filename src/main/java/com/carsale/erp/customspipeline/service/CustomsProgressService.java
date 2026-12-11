@@ -44,6 +44,7 @@ public class CustomsProgressService {
                 customsDocumentService.hasBillOfLading(chassisNo),
                 customsDocumentService.hasDeclaration(chassisNo),
                 customsDocumentService.hasAssessment(chassisNo),
+                customsDocumentService.hasChargeAdvice(chassisNo),
                 customsDocumentService.hasWorksheet(chassisNo),
                 skippedStageService.matching(vehicle, PipelineStageUtils.CUSTOMS_STAGE_KEYS)
         );

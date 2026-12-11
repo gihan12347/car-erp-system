@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="shared/head :: head(${pageTitle})"></head>
+<body class="sheet-page import-form-page customs-page">
+<div class="app-shell">
+    <aside th:replace="shared/sidebar :: sidebar(${activeMenu})"></aside>
+    <div class="app-main">
+        <header th:replace="shared/topbar :: topbar"></header>
+        <main class="page-content">
+            <div class="dash-head">
+                <div>
+                    <h1 th:text="${'Step ' + @pipelineStageService.displayNumber('CUSTOMS', 'charge-advice') + ' · ' + @pipelineStageService.title('CUSTOMS', 'charge-advice')}">Step 4 · Charge advice</h1>
+                    <p class="form-lead">Upload the port charge advice. Auto-fill reads the reference, vessel, chassis, invoice line items, and totals.</p>
+                </div>
+            </div>
+
+            <div th:replace="customs-pipeline/fragments/pipeline :: clearancePipelineSteps('charge-advice', ${vehicle.chassisNo}, ${blReady}, ${declarationReady}, ${assessmentReady}, ${worksheetReady}, ${vehicle.model}, false)"></div>
+
+            <p th:if="${successMessage}" class="alert alert-ok" th:text="${successMessage}"></p>
+            <p th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></p>
+
+            <form th:action="@{/charge-advice/{chassisNo}(chassisNo=${vehicle.chassisNo})}"
+                  th:object="${record}" method="post" class="vehicle-form clearance-form" id="chargeAdviceForm">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <input type="hidden" name="hub" th:value="${hubMode}">
+                <input type="hidden" th:field="*{chassisNo}" id="chassisNo">
+                <input type="hidden" th:field="*{ocrTextPage6}" id="ocrTextPage6">
+                <input type="hidden" th:field="*{page6OriginalName}" id="page6OriginalName">
+                <input type="hidden" th:field="*{page6StoredName}" id="page6StoredName">
+                <input type="hidden" th:field="*{page6ContentType}" id="page6ContentType">
+                <input type="hidden" th:field="*{chargeAdviceInvoiceDetailsJson}" id="chargeAdviceInvoiceDetailsJson">
+
+                <div class="sheet-layout preship-layout">
+                    <div class="sheet-document-col">
+                    <aside class="panel sheet-document" id="sheetPreview"
+                           th:classappend="${record.page6StoredName != null and !#strings.isEmpty(record.page6StoredName)} ? ' has-file' : ''">
+                        <div class="panel-head">
+                            <h2>Document preview</h2>
+                        </div>
+
+                        <div class="sheet-preview-frame" id="sheetPreviewFrame"
+                             th:with="hasDoc=${record.page6StoredName != null and !#strings.isEmpty(record.page6StoredName)},
+                                      isPdf=${record.page6StoredName != null and ((record.page6ContentType != null and #strings.contains(record.page6ContentType, 'pdf')) or #strings.endsWith(record.page6StoredName, '.pdf'))}">
+                            <div class="sheet-preview-empty" id="sheetPreviewEmpty"
+                                 th:hidden="${hasDoc}">
+                                <i class="fa-solid fa-file-circle-plus"></i>
+                                <strong>No preview yet</strong>
+                                <span>Use <strong>Choose file</strong> below to upload the charge advice.</span>
+                            </div>
+                            <img id="sheetPreviewImage"
+                                 alt="Charge advice preview"
+                                 th:hidden="${!hasDoc or isPdf}"
+                                 th:src="${hasDoc and !isPdf} ? @{/charge-advice/documents/{name}(name=${record.page6StoredName})} : null">
+                            <iframe id="sheetPreviewPdf"
+                                    title="Charge advice PDF"
+                                    th:hidden="${!hasDoc or !isPdf}"
+                                    th:src="${hasDoc and isPdf} ? @{/charge-advice/documents/{name}(name=${record.page6StoredName})} : null"></iframe>
+                        </div>
+                    </aside>
+
+                    <div th:replace="shared/document-upload-toolbar :: documentUploadToolbar(
+                            'Charge advice',
+                            '',
+                            ${record.page6OriginalName},
+                            'Choose a JPG, PNG, or PDF charge advice to upload and preview.',
+                            'google-only')"></div>
+                    </div>
+
+                    <div class="sheet-fields preship-fields">
+                        <article class="panel">
+                            <div class="panel-head">
+                                <h2>Charge advice details</h2>
+                            </div>
+                            <div class="field-grid">
+                                <label>Reference no. <input type="text" th:field="*{chargeAdviceReferenceNo}" id="chargeAdviceReferenceNo" autocomplete="off"></label>
+                                <label>Issue date <input type="text" th:field="*{chargeAdviceIssueDate}" id="chargeAdviceIssueDate" autocomplete="off"></label>
+                                <label class="span-2">Customer <input type="text" th:field="*{chargeAdviceCustomerName}" id="chargeAdviceCustomerName" autocomplete="off"></label>
+                                <label>Generated by <input type="text" th:field="*{chargeAdviceGeneratedBy}" id="chargeAdviceGeneratedBy" autocomplete="off"></label>
+                                <label>Vessel <input type="text" th:field="*{chargeAdviceVesselName}" id="chargeAdviceVesselName" autocomplete="off"></label>
+                                <label>In bound voyage <input type="text" th:field="*{chargeAdviceInBoundVoyage}" id="chargeAdviceInBoundVoyage" autocomplete="off"></label>
+                                <label>Out bound voyage <input type="text" th:field="*{chargeAdviceOutBoundVoyage}" id="chargeAdviceOutBoundVoyage" autocomplete="off"></label>
+                            </div>
+                        </article>
+
+                        <article class="panel">
+                            <div class="panel-head">
+                                <h2>Chassis details</h2>
+                            </div>
+                            <div class="field-grid">
+                                <label>Chassis no. <input type="text" th:field="*{chargeAdviceChassisNo}" id="chargeAdviceChassisNo" autocomplete="off"></label>
+                                <label>Vessel name &amp; voyage <input type="text" th:field="*{chargeAdviceVesselNameVoyage}" id="chargeAdviceVesselNameVoyage" autocomplete="off"></label>
+                                <label>Date of discharge <input type="text" th:field="*{chargeAdviceDateOfDischarge}" id="chargeAdviceDateOfDischarge" autocomplete="off"></label>
+                                <label>Date of delivery <input type="text" th:field="*{chargeAdviceDateOfDelivery}" id="chargeAdviceDateOfDelivery" autocomplete="off"></label>
+                                <label>MT or CBM <input type="text" th:field="*{chargeAdviceMtOrCbm}" id="chargeAdviceMtOrCbm" inputmode="decimal" autocomplete="off"></label>
+                            </div>
+                        </article>
+
+                        <article class="panel">
+                            <div class="panel-head">
+                                <h2>Invoice details</h2>
+                                <button type="button" class="panel-btn ghost" id="addChargeAdviceLineBtn">Add line</button>
+                            </div>
+                            <div class="table-wrap">
+                                <table class="pipeline-table" id="chargeAdviceLinesTable">
+                                    <thead>
+                                    <tr>
+                                        <th>Tariff</th>
+                                        <th>Description</th>
+                                        <th>QTY</th>
+                                        <th>Tariff rate</th>
+                                        <th>Amount (USD)</th>
+                                        <th></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="chargeAdviceLinesBody"></tbody>
+                                </table>
+                            </div>
+                        </article>
+
+                        <article class="panel assessment-taxes-panel">
+                            <div class="panel-head">
+                                <h2>Totals &amp; conversion</h2>
+                                <span class="price-breakdown-currency-note">Amounts in USD &amp; SLR</span>
+                            </div>
+                            <div class="price-breakdown">
+                                <div class="price-breakdown-lines">
+                                    <label class="price-breakdown-row">
+                                        <span class="price-breakdown-label">
+                                            <span class="price-breakdown-code">USD</span>
+                                            <span class="price-breakdown-name">Total amount (USD)</span>
+                                        </span>
+                                        <span class="price-breakdown-amount">
+                                            <input type="text" th:field="*{chargeAdviceTotalAmountUsd}" id="chargeAdviceTotalAmountUsd" inputmode="decimal" autocomplete="off">
+                                            <span class="price-breakdown-currency" aria-hidden="true">USD</span>
+                                        </span>
+                                    </label>
+                                    <label class="price-breakdown-row">
+                                        <span class="price-breakdown-label">
+                                            <span class="price-breakdown-code">SLR</span>
+                                            <span class="price-breakdown-name">Total amount (SLR)</span>
+                                        </span>
+                                        <span class="price-breakdown-amount">
+                                            <input type="text" th:field="*{chargeAdviceTotalAmountSlr}" id="chargeAdviceTotalAmountSlr" inputmode="decimal" autocomplete="off">
+                                            <span class="price-breakdown-currency" aria-hidden="true">SLR</span>
+                                        </span>
+                                    </label>
+                                    <label class="price-breakdown-row">
+                                        <span class="price-breakdown-label">
+                                            <span class="price-breakdown-code">TAX</span>
+                                            <span class="price-breakdown-name">Total tax (SSCL &amp; VAT)</span>
+                                        </span>
+                                        <span class="price-breakdown-amount">
+                                            <input type="text" th:field="*{chargeAdviceTotalTaxSlr}" id="chargeAdviceTotalTaxSlr" inputmode="decimal" autocomplete="off">
+                                            <span class="price-breakdown-currency" aria-hidden="true">SLR</span>
+                                        </span>
+                                    </label>
+                                </div>
+                                <div class="price-breakdown-totals">
+                                    <label class="price-breakdown-row is-paid">
+                                        <span class="price-breakdown-label">
+                                            <span class="price-breakdown-name">Total invoice</span>
+                                        </span>
+                                        <span class="price-breakdown-amount">
+                                            <input type="text" th:field="*{chargeAdviceTotalInvoiceSlr}" id="chargeAdviceTotalInvoiceSlr" inputmode="decimal" autocomplete="off">
+                                            <span class="price-breakdown-currency" aria-hidden="true">SLR</span>
+                                        </span>
+                                    </label>
+                                    <label class="price-breakdown-row">
+                                        <span class="price-breakdown-label">
+                                            <span class="price-breakdown-code">FX</span>
+                                            <span class="price-breakdown-name">Conversion rate</span>
+                                        </span>
+                                        <span class="price-breakdown-amount">
+                                            <input type="text" th:field="*{chargeAdviceConversionRate}" id="chargeAdviceConversionRate" inputmode="decimal" autocomplete="off">
+                                            <span class="price-breakdown-currency" aria-hidden="true">×</span>
+                                        </span>
+                                    </label>
+                                    <label class="price-breakdown-row">
+                                        <span class="price-breakdown-label">
+                                            <span class="price-breakdown-code">DATE</span>
+                                            <span class="price-breakdown-name">Conversion date</span>
+                                        </span>
+                                        <span class="price-breakdown-amount">
+                                            <input type="text" th:field="*{chargeAdviceConversionDate}" id="chargeAdviceConversionDate" autocomplete="off">
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+                        </article>
+
+                        <button type="submit" class="panel-btn import-form-submit">Save and update</button>
+                        <button th:replace="import-pipeline/fragments/form-actions :: pipelineSkip('charge-advice', '/customs/')"></button>
+                    </div>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div id="sheetViewer" class="sheet-viewer" hidden>
+    <div class="sheet-viewer-toolbar">
+        <strong id="sheetViewerTitle">Charge advice</strong>
+        <div class="sheet-viewer-tools">
+            <button type="button" class="panel-btn ghost" id="sheetPrevEmptyField" title="Previous empty field">Prev</button>
+            <button type="button" class="panel-btn ghost" id="sheetZoomOut" title="Zoom out">−</button>
+            <button type="button" class="panel-btn ghost" id="sheetZoomIn" title="Zoom in">+</button>
+            <button type="button" class="panel-btn ghost" id="sheetNextEmptyField" title="Next empty field">Next</button>
+            <button type="button" class="panel-btn ghost" id="sheetViewerClose">Close</button>
+        </div>
+    </div>
+    <div class="sheet-viewer-body" id="sheetViewerBody">
+        <img id="sheetViewerImage" alt="Charge advice">
+        <iframe id="sheetViewerPdf" title="Charge advice PDF" hidden></iframe>
+    </div>
+</div>
+
+<div th:replace="shared/app-loader :: appLoader('fillLoader', 'Reading the charge advice and filling fields...')"></div>
+
+<script th:src="@{/js/shared/app.js(v=20260905k)}"></script>
+<script th:src="@{/js/shared/document-viewer.js(v=20260826d)}"></script>
+<script th:src="@{/js/customs-pipeline/clearance-stage.js(v=20260911a)}"></script>
+<script th:src="@{/js/customs-pipeline/charge-advice.js(v=20261211a)}"></script>
+</body>
+</html>

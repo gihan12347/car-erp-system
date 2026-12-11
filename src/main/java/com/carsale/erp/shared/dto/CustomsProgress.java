@@ -14,11 +14,12 @@ public class CustomsProgress implements PipelineProgress {
     private final boolean blReady;
     private final boolean declarationReady;
     private final boolean assessmentReady;
+    private final boolean chargeAdviceReady;
     private final boolean worksheetReady;
     private final Set<String> skippedStages;
 
     public CustomsProgress(boolean blReady, boolean declarationReady, boolean assessmentReady, boolean worksheetReady) {
-        this(blReady, declarationReady, assessmentReady, worksheetReady, Collections.emptySet());
+        this(blReady, declarationReady, assessmentReady, false, worksheetReady, Collections.emptySet());
     }
 
     public CustomsProgress(
@@ -28,9 +29,21 @@ public class CustomsProgress implements PipelineProgress {
             boolean worksheetReady,
             Set<String> skippedStages
     ) {
+        this(blReady, declarationReady, assessmentReady, false, worksheetReady, skippedStages);
+    }
+
+    public CustomsProgress(
+            boolean blReady,
+            boolean declarationReady,
+            boolean assessmentReady,
+            boolean chargeAdviceReady,
+            boolean worksheetReady,
+            Set<String> skippedStages
+    ) {
         this.blReady = blReady;
         this.declarationReady = declarationReady;
         this.assessmentReady = assessmentReady;
+        this.chargeAdviceReady = chargeAdviceReady;
         this.worksheetReady = worksheetReady;
         this.skippedStages = skippedStages == null ? Collections.emptySet() : skippedStages;
     }
@@ -50,6 +63,9 @@ public class CustomsProgress implements PipelineProgress {
         }
         if (FlowStage.ASSESSMENT.getStageKey().equals(stageKey)) {
             return assessmentReady;
+        }
+        if (FlowStage.CHARGE_ADVICE.getStageKey().equals(stageKey)) {
+            return chargeAdviceReady;
         }
         if (FlowStage.WORKSHEET.getStageKey().equals(stageKey)) {
             return worksheetReady;

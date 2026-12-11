@@ -4,7 +4,7 @@
 
 <nav th:fragment="clearancePipelineSteps(currentStep, chassisNo, blReady, declarationReady, assessmentReady, worksheetReady, vehicleLabel, viewMode)"
      class="import-pipeline panel"
-     th:with="isView=${viewMode != null and viewMode}, hasChassis=${chassisNo != null and !#strings.isEmpty(chassisNo)}, stageSkipped=${hasChassis ? @skippedStageService.token(chassisNo) : @intakePlanService.pendingSkipToken()}, blDone=${blReady != null and blReady}, blSkip=${!blDone and #strings.contains(stageSkipped, '|bl|')}, declarationDone=${declarationReady != null and declarationReady}, declarationSkip=${!declarationDone and #strings.contains(stageSkipped, '|declaration|')}, assessmentDone=${assessmentReady != null and assessmentReady}, assessmentSkip=${!assessmentDone and #strings.contains(stageSkipped, '|assessment|')}, worksheetDone=${worksheetReady != null and worksheetReady}, worksheetSkip=${!worksheetDone and #strings.contains(stageSkipped, '|worksheet|')}, clearanceComplete=${(blDone or blSkip or !@pipelineStageService.isEnabled('bl')) and (declarationDone or declarationSkip or !@pipelineStageService.isEnabled('declaration')) and (assessmentDone or assessmentSkip or !@pipelineStageService.isEnabled('assessment'))}, prepOn=${@intakePlanService.pipelineSelected(chassisNo, 'prep')}, showPrep=${prepOn and (currentStep == 'prep' or clearanceComplete)}, showBasics=${(basicsStage != null and basicsStage) or (hasChassis and @intakePlanService.usesBasics(chassisNo))}, orderedKeys=${@intakePlanService.openKeys('CUSTOMS', chassisNo)}"
+     th:with="isView=${viewMode != null and viewMode}, hasChassis=${chassisNo != null and !#strings.isEmpty(chassisNo)}, stageSkipped=${hasChassis ? @skippedStageService.token(chassisNo) : @intakePlanService.pendingSkipToken()}, blDone=${blReady != null and blReady}, blSkip=${!blDone and #strings.contains(stageSkipped, '|bl|')}, declarationDone=${declarationReady != null and declarationReady}, declarationSkip=${!declarationDone and #strings.contains(stageSkipped, '|declaration|')}, assessmentDone=${assessmentReady != null and assessmentReady}, assessmentSkip=${!assessmentDone and #strings.contains(stageSkipped, '|assessment|')}, chargeAdviceDone=${chargeAdviceReady != null and chargeAdviceReady}, chargeAdviceSkip=${!chargeAdviceDone and #strings.contains(stageSkipped, '|charge-advice|')}, worksheetDone=${worksheetReady != null and worksheetReady}, worksheetSkip=${!worksheetDone and #strings.contains(stageSkipped, '|worksheet|')}, clearanceComplete=${(blDone or blSkip or !@pipelineStageService.isEnabled('bl')) and (declarationDone or declarationSkip or !@pipelineStageService.isEnabled('declaration')) and (assessmentDone or assessmentSkip or !@pipelineStageService.isEnabled('assessment')) and (chargeAdviceDone or chargeAdviceSkip or !@pipelineStageService.isEnabled('charge-advice'))}, prepOn=${@intakePlanService.pipelineSelected(chassisNo, 'prep')}, showPrep=${prepOn and (currentStep == 'prep' or clearanceComplete)}, showBasics=${(basicsStage != null and basicsStage) or (hasChassis and @intakePlanService.usesBasics(chassisNo))}, orderedKeys=${@intakePlanService.openKeys('CUSTOMS', chassisNo)}"
      th:classappend="${clearanceComplete} ? ' is-import-complete' : ''"
      aria-label="Customs clearance pipeline">
     <div class="import-pipeline-head">
@@ -175,6 +175,47 @@
                         <small>ASYCUDA assessment</small>
                         <em class="pipeline-step-status" th:classappend="${assessmentReady} ? ' done' : ' pending'"
                             th:text="${assessmentReady} ? 'Complete' : 'Pending'">Pending</em>
+                    </span>
+                </a>
+            </li>
+            <li th:if="${key == 'charge-advice'}"
+                data-clearance-step="charge-advice"
+                th:attr="data-step-count=${iter.count}"
+                th:classappend="${(currentStep == 'charge-advice' ? ' is-current' : '') + (chargeAdviceDone ? ' is-done' : (chargeAdviceSkip ? ' is-skipped' : ' is-pending'))}">
+                <span th:unless="${hasChassis}" class="import-pipeline-step is-disabled" title="Save vehicle details first">
+                    <span class="import-pipeline-step-icon"><span th:text="${iter.count}">4</span></span>
+                    <span class="import-pipeline-step-copy">
+                        <strong>Charge advice</strong>
+                        <small>Port charge advice</small>
+                        <em class="pipeline-step-status pending">Pending</em>
+                    </span>
+                </span>
+                <a th:if="${hasChassis and isView}"
+                   th:href="@{/customs/{chassisNo}(chassisNo=${chassisNo}, stage=${iter.index})}"
+                   class="import-pipeline-step">
+                    <span class="import-pipeline-step-icon">
+                        <i th:if="${chargeAdviceDone}" class="fa-solid fa-check"></i>
+                        <span th:unless="${chargeAdviceDone}" th:text="${iter.count}">4</span>
+                    </span>
+                    <span class="import-pipeline-step-copy">
+                        <strong>Charge advice</strong>
+                        <small>Port charge advice</small>
+                        <em class="pipeline-step-status" th:classappend="${chargeAdviceDone} ? ' done' : ' pending'"
+                            th:text="${chargeAdviceDone} ? 'Complete' : 'Pending'">Pending</em>
+                    </span>
+                </a>
+                <a th:if="${hasChassis and !isView}"
+                   th:href="@{/charge-advice/{chassisNo}(chassisNo=${chassisNo}, hub=1)}"
+                   class="import-pipeline-step">
+                    <span class="import-pipeline-step-icon">
+                        <i th:if="${chargeAdviceDone}" class="fa-solid fa-check"></i>
+                        <span th:unless="${chargeAdviceDone}" th:text="${iter.count}">4</span>
+                    </span>
+                    <span class="import-pipeline-step-copy">
+                        <strong>Charge advice</strong>
+                        <small>Port charge advice</small>
+                        <em class="pipeline-step-status" th:classappend="${chargeAdviceDone} ? ' done' : ' pending'"
+                            th:text="${chargeAdviceDone} ? 'Complete' : 'Pending'">Pending</em>
                     </span>
                 </a>
             </li>

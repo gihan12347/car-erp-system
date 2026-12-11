@@ -39,13 +39,18 @@ import java.util.Locale;
         @SecondaryTable(
                 name = "clearance_bills_of_lading",
                 pkJoinColumns = @PrimaryKeyJoinColumn(name = "chassis_no")
+        ),
+        @SecondaryTable(
+                name = "clearance_charge_advices",
+                pkJoinColumns = @PrimaryKeyJoinColumn(name = "chassis_no")
         )
 })
 @Tables({
         @org.hibernate.annotations.Table(appliesTo = "clearance_assessment_notices"),
         @org.hibernate.annotations.Table(appliesTo = "clearance_jevic_inspections"),
         @org.hibernate.annotations.Table(appliesTo = "clearance_working_sheets"),
-        @org.hibernate.annotations.Table(appliesTo = "clearance_bills_of_lading")
+        @org.hibernate.annotations.Table(appliesTo = "clearance_bills_of_lading"),
+        @org.hibernate.annotations.Table(appliesTo = "clearance_charge_advices")
 })
 public class CustomsDocument {
 
@@ -737,6 +742,99 @@ public class CustomsDocument {
     @Column(table = "clearance_bills_of_lading", columnDefinition = "TEXT")
     private String ocrTextPage5;
 
+    /* Page 6 — Charge advice (own table: clearance_documents is at InnoDB row-size limit) */
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceReferenceNo;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceIssueDate;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceCustomerName;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceGeneratedBy;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceVesselName;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceInBoundVoyage;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceOutBoundVoyage;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceChassisNo;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceVesselNameVoyage;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceDateOfDischarge;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceDateOfDelivery;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceMtOrCbm;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceInvoiceDetailsJson;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceTotalAmountUsd;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceTotalAmountSlr;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceTotalTaxSlr;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceTotalInvoiceSlr;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceConversionRate;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String chargeAdviceConversionDate;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String page6OriginalName;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String page6StoredName;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String page6ContentType;
+
+    @Lob
+    @Column(table = "clearance_charge_advices", columnDefinition = "TEXT")
+    private String ocrTextPage6;
+
     @Transient
     private String fuelType;
     @Transient
@@ -766,6 +864,33 @@ public class CustomsDocument {
             return formatter.format(value);
         } catch (NumberFormatException e) {
             return raw;
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    public java.util.List<java.util.Map<String, String>> getChargeAdviceInvoiceLines() {
+        if (chargeAdviceInvoiceDetailsJson == null || chargeAdviceInvoiceDetailsJson.trim().isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        try {
+            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            java.util.List<?> raw = mapper.readValue(chargeAdviceInvoiceDetailsJson, java.util.List.class);
+            java.util.List<java.util.Map<String, String>> result = new java.util.ArrayList<>();
+            for (Object item : raw) {
+                if (item instanceof java.util.Map) {
+                    java.util.Map<?, ?> map = (java.util.Map<?, ?>) item;
+                    java.util.Map<String, String> line = new java.util.LinkedHashMap<>();
+                    line.put("tariff", map.get("tariff") == null ? "" : String.valueOf(map.get("tariff")));
+                    line.put("description", map.get("description") == null ? "" : String.valueOf(map.get("description")));
+                    line.put("qty", map.get("qty") == null ? "" : String.valueOf(map.get("qty")));
+                    line.put("tariffRate", map.get("tariffRate") == null ? "" : String.valueOf(map.get("tariffRate")));
+                    line.put("amountUsd", map.get("amountUsd") == null ? "" : String.valueOf(map.get("amountUsd")));
+                    result.add(line);
+                }
+            }
+            return result;
+        } catch (Exception ex) {
+            return java.util.Collections.emptyList();
         }
     }
 

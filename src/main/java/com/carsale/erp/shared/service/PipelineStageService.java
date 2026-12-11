@@ -649,7 +649,8 @@ public class PipelineStageService implements CommandLineRunner {
         return Arrays.asList(
                 new DefaultStage(FlowStage.BILL_OF_LADING.getStageKey(), "Bill of lading", "Ocean B/L and landing cost"),
                 new DefaultStage(FlowStage.DECLARATION.getStageKey(), "Customs declaration(CUSDEC)", "Sri Lanka CUSDEC"),
-                new DefaultStage(FlowStage.ASSESSMENT.getStageKey(), "Assessment notice", "ASYCUDA assessment")
+                new DefaultStage(FlowStage.ASSESSMENT.getStageKey(), "Assessment notice", "ASYCUDA assessment"),
+                new DefaultStage(FlowStage.CHARGE_ADVICE.getStageKey(), "Charge advice", "Port charge advice")
         );
     }
 

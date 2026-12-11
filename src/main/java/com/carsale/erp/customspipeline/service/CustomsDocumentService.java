@@ -58,6 +58,16 @@ public class CustomsDocumentService {
             "page5OriginalName", "page5StoredName", "page5ContentType", "ocrTextPage5"
     };
 
+    private static final String[] CHARGE_ADVICE_FIELDS = {
+            "chargeAdviceReferenceNo", "chargeAdviceIssueDate", "chargeAdviceCustomerName", "chargeAdviceGeneratedBy",
+            "chargeAdviceVesselName", "chargeAdviceInBoundVoyage", "chargeAdviceOutBoundVoyage",
+            "chargeAdviceChassisNo", "chargeAdviceVesselNameVoyage", "chargeAdviceDateOfDischarge",
+            "chargeAdviceDateOfDelivery", "chargeAdviceMtOrCbm", "chargeAdviceInvoiceDetailsJson",
+            "chargeAdviceTotalAmountUsd", "chargeAdviceTotalAmountSlr", "chargeAdviceTotalTaxSlr",
+            "chargeAdviceTotalInvoiceSlr", "chargeAdviceConversionRate", "chargeAdviceConversionDate",
+            "page6OriginalName", "page6StoredName", "page6ContentType", "ocrTextPage6"
+    };
+
     private final VehicleRepository vehicleRepository;
     private final CustomsDocumentRepository customsDocumentRepository;
     private final SheetDocumentStorageService documentStorageService;
@@ -105,6 +115,11 @@ public class CustomsDocumentService {
     public boolean hasAssessment(String chassisNo) {
         CustomsDocument record = findByChassisNo(chassisNo);
         return record != null && hasStoredName(record.getPage3StoredName());
+    }
+
+    public boolean hasChargeAdvice(String chassisNo) {
+        CustomsDocument record = findByChassisNo(chassisNo);
+        return record != null && hasStoredName(record.getPage6StoredName());
     }
 
     public boolean hasWorksheet(String chassisNo) {
@@ -179,6 +194,15 @@ public class CustomsDocumentService {
         CustomsDocument existing = prepareStageSave(incoming);
         deleteReplacedPage(existing.getPage3StoredName(), incoming.getPage3StoredName());
         copyFields(incoming, existing, ASSESSMENT_FIELDS);
+        existing.setChassisNo(incoming.getChassisNo().trim());
+        customsDocumentRepository.save(existing);
+    }
+
+    @Transactional
+    public void saveChargeAdvice(CustomsDocument incoming) {
+        CustomsDocument existing = prepareStageSave(incoming);
+        deleteReplacedPage(existing.getPage6StoredName(), incoming.getPage6StoredName());
+        copyFields(incoming, existing, CHARGE_ADVICE_FIELDS);
         existing.setChassisNo(incoming.getChassisNo().trim());
         customsDocumentRepository.save(existing);
     }
@@ -275,6 +299,9 @@ public class CustomsDocumentService {
         incoming.setPage5OriginalName(existing.getPage5OriginalName());
         incoming.setPage5StoredName(existing.getPage5StoredName());
         incoming.setPage5ContentType(existing.getPage5ContentType());
+        incoming.setPage6OriginalName(existing.getPage6OriginalName());
+        incoming.setPage6StoredName(existing.getPage6StoredName());
+        incoming.setPage6ContentType(existing.getPage6ContentType());
     }
 
     private void deleteReplacedPage(String oldStored, String newStored) {

@@ -18,6 +18,7 @@ public enum FlowStage {
     DECLARATION("declaration", "/declaration/", "Customs declaration(CUSDEC)", "CUSDEC"),
     BILL_OF_LADING("bl", "/bl/", "Bill of lading", "B/L"),
     ASSESSMENT("assessment", "/assessment/", "Assessment notice", "Assessment"),
+    CHARGE_ADVICE("charge-advice", "/charge-advice/", "Charge advice", "Charge"),
     WORKSHEET("worksheet", "/worksheet/", "Working sheet", "Worksheet"),
     WORKSHOP("workshop", "/workshop/", "Workshop", "Workshop"),
     INSPECTION("inspection", "/inspection/", "Inspection", "Inspection"),

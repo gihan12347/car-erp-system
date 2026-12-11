@@ -2,9 +2,13 @@ package com.carsale.erp.shared.vehicle;
 
 import lombok.RequiredArgsConstructor;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriUtils;
@@ -539,9 +543,9 @@ public class VehicleSummaryService {
         PriceBuilder sale = new PriceBuilder("Sale");
 
         if (clearance != null) {
-            landing.add("Landing cost (USD)", clearance.getLandingCostUsd());
+            landing.add("Landing cost (USD)", formatAmount(clearance.getLandingCostUsd()));
             landing.add("Exchange rate", clearance.getBlExchangeRate());
-            landing.add("Landing cost (LKR)", clearance.getLandingCostLkr());
+            landing.add("Landing cost (LKR)", formatAmount(clearance.getLandingCostLkr()));
 
             invoice.add("FOB", withCurrency(clearance.getInvoiceFob(), "JPY"));
             invoice.add("Freight", withCurrency(clearance.getInvoiceFreight(), "JPY"));
@@ -562,28 +566,28 @@ public class VehicleSummaryService {
             assessment.addTotal("Total assessed", withCurrency(clearance.getAssessmentTotalAssessed(), "LKR"));
             assessment.addTotal("Total paid", withCurrency(clearance.getAssessmentTotalPaid(), "LKR"));
 
-            worksheet.add("Agents freight", clearance.getWorksheetAgentsFreight());
-            worksheet.add("Agents insurance", clearance.getWorksheetAgentsInsurance());
-            worksheet.add("B/L freight", clearance.getWorksheetBlFreightAmount());
-            worksheet.add("Website value", clearance.getWorksheetWebsiteValue());
-            worksheet.add("Local taxes", clearance.getWorksheetLocalTaxes());
+            worksheet.add("Agents freight", formatAmount(clearance.getWorksheetAgentsFreight()));
+            worksheet.add("Agents insurance", formatAmount(clearance.getWorksheetAgentsInsurance()));
+            worksheet.add("B/L freight", formatAmount(clearance.getWorksheetBlFreightAmount()));
+            worksheet.add("Website value", formatAmount(clearance.getWorksheetWebsiteValue()));
+            worksheet.add("Local taxes", formatAmount(clearance.getWorksheetLocalTaxes()));
             worksheet.add("85% FOB", withCurrency(clearance.getWorksheetFobValue85(), clearance.getWorksheetFobValue85Currency()));
-            worksheet.add("LC amount", clearance.getWorksheetLcAmount());
-            worksheet.add("Fiscal FOB", clearance.getWorksheetFiscalFob());
-            worksheet.add("Fiscal freight", clearance.getWorksheetFiscalFreight());
-            worksheet.add("Fiscal insurance", clearance.getWorksheetFiscalInsurance());
-            worksheet.add("Fiscal options", clearance.getWorksheetFiscalOptions());
+            worksheet.add("LC amount", formatAmount(clearance.getWorksheetLcAmount()));
+            worksheet.add("Fiscal FOB", formatAmount(clearance.getWorksheetFiscalFob()));
+            worksheet.add("Fiscal freight", formatAmount(clearance.getWorksheetFiscalFreight()));
+            worksheet.add("Fiscal insurance", formatAmount(clearance.getWorksheetFiscalInsurance()));
+            worksheet.add("Fiscal options", formatAmount(clearance.getWorksheetFiscalOptions()));
             worksheet.addTotal("Fiscal total", withCurrency(clearance.getWorksheetFiscalTotal(), clearance.getWorksheetFiscalTotalCurrency()));
         }
 
         addWorkshop(repairs, workshop);
         addExtraCosts(extras, extraCosts);
 
-        sale.add("Recycle fee", vehicle.getRecycleFee());
+        sale.add("Recycle fee", formatAmount(vehicle.getRecycleFee()));
         if (listing != null) {
-            sale.add("Actual price", listing.getActualPrice());
-            sale.add("Asking price", listing.getAskingPrice());
-            sale.add("Advertised price", listing.getAdvertisedPrice());
+            sale.add("Actual price", formatAmount(listing.getActualPrice()));
+            sale.add("Asking price", formatAmount(listing.getAskingPrice()));
+            sale.add("Advertised price", formatAmount(listing.getAdvertisedPrice()));
         }
 
         addGroup(groups, landing.build());
@@ -791,15 +795,35 @@ public class VehicleSummaryService {
     }
 
     private static String withCurrency(String amount, String currency) {
-        String value = text(amount);
+        String value = formatAmount(amount);
         if (value == null) {
             return null;
         }
         String unit = text(currency);
-        if (unit == null || value.toUpperCase().indexOf(unit.toUpperCase()) >= 0) {
+        if (unit == null || value.toUpperCase(Locale.ROOT).indexOf(unit.toUpperCase(Locale.ROOT)) >= 0) {
             return value;
         }
         return value + " " + unit;
+    }
+
+    static String formatAmount(String raw) {
+        String value = text(raw);
+        if (value == null) {
+            return null;
+        }
+        String cleaned = value.replace(",", "").replaceAll("[^0-9.\\-]", "").trim();
+        if (cleaned.isEmpty() || "-".equals(cleaned) || ".".equals(cleaned)) {
+            return value;
+        }
+        try {
+            BigDecimal number = new BigDecimal(cleaned).setScale(2, RoundingMode.HALF_UP);
+            DecimalFormat formatter = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
+            String formatted = formatter.format(number);
+            String trailing = value.replaceAll("^[\\s0-9,.-]+", "").trim();
+            return trailing.isEmpty() ? formatted : formatted + " " + trailing;
+        } catch (NumberFormatException ex) {
+            return value;
+        }
     }
 
     private static String fileUrl(String prefix, String storedName) {

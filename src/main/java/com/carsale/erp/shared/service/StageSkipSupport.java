@@ -52,6 +52,7 @@ public class StageSkipSupport {
     private static boolean isCustomsOnly(String key) {
         return FlowStage.BILL_OF_LADING.getStageKey().equals(key)
                 || FlowStage.DECLARATION.getStageKey().equals(key)
-                || FlowStage.ASSESSMENT.getStageKey().equals(key);
+                || FlowStage.ASSESSMENT.getStageKey().equals(key)
+                || FlowStage.CHARGE_ADVICE.getStageKey().equals(key);
     }
 }

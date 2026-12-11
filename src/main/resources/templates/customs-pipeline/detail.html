@@ -15,9 +15,11 @@
                     <h1 th:if="${stageKey == 'bl'}">Bill of lading</h1>
                     <h1 th:if="${stageKey == 'declaration'}">Customs declaration(CUSDEC)</h1>
                     <h1 th:if="${stageKey == 'assessment'}">Assessment notice</h1>
+                    <h1 th:if="${stageKey == 'charge-advice'}">Charge advice</h1>
                     <p class="form-lead" th:if="${stageKey == 'bl'}">Review the bill of lading number, issue date, and landing cost.</p>
                     <p class="form-lead" th:if="${stageKey == 'declaration'}">Review the Sri Lanka customs declaration data.</p>
                     <p class="form-lead" th:if="${stageKey == 'assessment'}">Review the ASYCUDA assessment notice and tax amounts.</p>
+                    <p class="form-lead" th:if="${stageKey == 'charge-advice'}">Review the port charge advice details, line items, and totals.</p>
                 </div>
                 <div th:replace="shared/pipeline-delete :: pipelineDeleteBtn(
                         @{/customs/{c}/delete(c=${vehicle.chassisNo})},
@@ -42,6 +44,9 @@
             </div>
             <div class="vehicle-form clearance-form" th:if="${stageKey == 'assessment'}">
                 <div th:replace="customs-pipeline/fragments/view :: clearanceViewAssessment(${vehicle}, ${clearance}, ${assessmentReady})"></div>
+            </div>
+            <div class="vehicle-form clearance-form" th:if="${stageKey == 'charge-advice'}">
+                <div th:replace="customs-pipeline/fragments/view :: clearanceViewChargeAdvice(${vehicle}, ${clearance}, ${chargeAdviceReady})"></div>
             </div>
 
             <article class="panel import-next-pipeline" th:if="${clearanceComplete}">

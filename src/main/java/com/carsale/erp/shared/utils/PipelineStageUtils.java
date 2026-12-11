@@ -114,7 +114,8 @@ public class PipelineStageUtils {
     public static final List<String> CUSTOMS_STAGE_KEYS = Arrays.asList(
             FlowStage.BILL_OF_LADING.getStageKey(),
             FlowStage.DECLARATION.getStageKey(),
-            FlowStage.ASSESSMENT.getStageKey()
+            FlowStage.ASSESSMENT.getStageKey(),
+            FlowStage.CHARGE_ADVICE.getStageKey()
     );
 
     public static final List<String> PREP_STAGE_KEYS = Arrays.asList(
@@ -297,6 +298,7 @@ public class PipelineStageUtils {
         model.addAttribute("blReady", status.isBlReady());
         model.addAttribute("declarationReady", status.isDeclarationReady());
         model.addAttribute("assessmentReady", status.isAssessmentReady());
+        model.addAttribute("chargeAdviceReady", status.isChargeAdviceReady());
         model.addAttribute("worksheetReady", status.isWorksheetReady());
     }
 

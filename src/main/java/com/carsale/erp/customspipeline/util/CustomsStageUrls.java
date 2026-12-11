@@ -29,6 +29,11 @@ public final class CustomsStageUrls {
                 chassisNo, FlowPipeline.CUSTOMS.getCurrentBase(), keys, FlowStage.ASSESSMENT.getStageKey());
     }
 
+    public static String redirectAfterChargeAdviceSave(String chassisNo, List<String> keys) {
+        return PipelineStageUtils.redirectAfterStageSave(
+                chassisNo, FlowPipeline.CUSTOMS.getCurrentBase(), keys, FlowStage.CHARGE_ADVICE.getStageKey());
+    }
+
     public static NavLinks editLinks(String chassisNo, int stageIndex, CustomsProgress status, List<PipelineStage> keys) {
         NavLinks view = viewLinks(chassisNo, stageIndex, status, keys, FlowPipeline.CUSTOMS);
         return new NavLinks(view.getStageIndex(), view.getStageLabel(), view.getPrevUrl(),

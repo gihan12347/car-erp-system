@@ -9,12 +9,12 @@ import com.carsale.erp.shared.dto.CustomsProgress;
 class CustomsProgressServiceTest {
 
     @Test
-    void clearanceIsCompleteWhenBlDeclarationAndAssessmentAreDone() {
-        CustomsProgress pending = new CustomsProgress(false, false, false, false);
-        CustomsProgress blOnly = new CustomsProgress(true, false, false, false);
-        CustomsProgress twoOfFour = new CustomsProgress(true, true, false, false);
-        CustomsProgress threeOfFour = new CustomsProgress(true, true, true, false);
-        CustomsProgress complete = new CustomsProgress(true, true, true, true);
+    void clearanceIsCompleteWhenBlDeclarationAssessmentAndChargeAdviceAreDone() {
+        CustomsProgress pending = new CustomsProgress(false, false, false, false, false, Collections.emptySet());
+        CustomsProgress blOnly = new CustomsProgress(true, false, false, false, false, Collections.emptySet());
+        CustomsProgress twoOfFour = new CustomsProgress(true, true, false, false, false, Collections.emptySet());
+        CustomsProgress threeOfFour = new CustomsProgress(true, true, true, false, false, Collections.emptySet());
+        CustomsProgress complete = new CustomsProgress(true, true, true, true, false, Collections.emptySet());
 
         assertThat(pending.completedCount()).isEqualTo(0);
         assertThat(pending.isPipelineCompleted()).isFalse();
@@ -23,14 +23,14 @@ class CustomsProgressServiceTest {
         assertThat(twoOfFour.completedCount()).isEqualTo(2);
         assertThat(twoOfFour.isPipelineCompleted()).isFalse();
         assertThat(threeOfFour.completedCount()).isEqualTo(3);
-        assertThat(threeOfFour.isPipelineCompleted()).isTrue();
-        assertThat(complete.completedCount()).isEqualTo(3);
+        assertThat(threeOfFour.isPipelineCompleted()).isFalse();
+        assertThat(complete.completedCount()).isEqualTo(4);
         assertThat(complete.isPipelineCompleted()).isTrue();
-        assertThat(pending.firstIncompleteStageKey(java.util.Arrays.asList("bl", "declaration", "assessment")))
+        assertThat(pending.firstIncompleteStageKey(java.util.Arrays.asList("bl", "declaration", "assessment", "charge-advice")))
                 .isEqualTo("bl");
-        assertThat(threeOfFour.firstIncompleteStageKey(java.util.Arrays.asList("bl", "declaration", "assessment")))
-                .isNull();
-        assertThat(complete.firstIncompleteStageKey(java.util.Arrays.asList("bl", "declaration", "assessment")))
+        assertThat(threeOfFour.firstIncompleteStageKey(java.util.Arrays.asList("bl", "declaration", "assessment", "charge-advice")))
+                .isEqualTo("charge-advice");
+        assertThat(complete.firstIncompleteStageKey(java.util.Arrays.asList("bl", "declaration", "assessment", "charge-advice")))
                 .isNull();
     }
 
