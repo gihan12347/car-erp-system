@@ -12,6 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import com.carsale.erp.shared.document.DocumentParser;
+import com.carsale.erp.shared.document.document.ExportCertificateParser;
 import com.carsale.erp.shared.document.document.WorkingSheet;
 import com.carsale.erp.shared.dto.SaleProgress;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,7 @@ public class DocumentAiClient {
 
     private static final int CONNECT_TIMEOUT_MS = 30_000;
     private static final int READ_TIMEOUT_MS = 180_000;
+    private static final String RESPONSE_FIELD_MASK = "text,entities";
 
     private final GoogleServiceAccountAuth googleAuth;
     private final String configuredProjectId;
@@ -96,6 +98,8 @@ public class DocumentAiClient {
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("rawDocument", rawDocument);
+        body.put("skipHumanReview", true);
+        body.put("fieldMask", RESPONSE_FIELD_MASK);
         if (parser != null && DocumentAiConstants.Documents.AUCTION_SHEET.equals(parser.getDocumentName())) {
             body.put("processOptions", WorkingSheet.AuctionSheetDocumentAi.processOptions());
         } else if (parser != null
@@ -112,10 +116,15 @@ public class DocumentAiClient {
                 originalName != null ? originalName : file.getName(), size, mimeType, processId, location);
 
         try {
+            long startMs = System.currentTimeMillis();
             String json = objectMapper.writeValueAsString(body);
             ResponseEntity<String> response = restTemplate.postForEntity(
                     url, new HttpEntity<>(json, headers), String.class);
-            return parseResponse(response.getBody());
+            String responseBody = response.getBody();
+            log.info("Document AI processor {} responded in {} ms ({} chars)",
+                    processId, System.currentTimeMillis() - startMs,
+                    responseBody != null ? responseBody.length() : 0);
+            return parseResponse(responseBody);
         } catch (HttpClientErrorException ex) {
             throw new IOException("Document AI HTTP error: " + ex.getResponseBodyAsString(), ex);
         }
@@ -197,7 +206,7 @@ public class DocumentAiClient {
         } else if (normalizedValue != null) {
             normalized = stringValue(normalizedValue);
         }
-        String value = firstNonBlank(normalized, mention);
+        String value = preferMentionWhenDateTruncated(normalized, mention);
         Double confidence = null;
         Object conf = entity.get("confidence");
         if (conf instanceof Number) {
@@ -214,6 +223,27 @@ public class DocumentAiClient {
                 }
             }
         }
+    }
+
+    static String preferMentionWhenDateTruncated(String normalized, String mention) {
+        String base = firstNonBlank(normalized, mention);
+        if (!StringUtils.hasText(normalized) || !StringUtils.hasText(mention)) {
+            return base;
+        }
+        String norm = normalized.trim();
+        boolean yearMonthOnly = norm.matches("\\d{4}-\\d{2}");
+        boolean firstOfMonth = norm.matches("\\d{4}-\\d{2}-01");
+        if (!yearMonthOnly && !firstOfMonth) {
+            return norm;
+        }
+        String fromMention = ExportCertificateParser.extractFullIsoDate(mention);
+        if (fromMention == null) {
+            return norm;
+        }
+        if (yearMonthOnly || fromMention.startsWith(norm.substring(0, 7) + "-")) {
+            return fromMention;
+        }
+        return norm;
     }
 
     static String mimeType(String originalName, String fallbackName) {

@@ -433,18 +433,6 @@
                     </div>
                 </article>
                 <article class="panel">
-                    <div class="panel-head"><h2>FOB, freight &amp; insurance</h2></div>
-                    <div class="field-grid">
-                        <label>Agents FOB amount <input type="text" th:value="${clearance.worksheetAgentsFob}" readonly class="readonly-field" disabled></label>
-                        <label class="span-2">Agents FOB calculation <input type="text" th:value="${clearance.worksheetAgentsFobCalc}" readonly class="readonly-field" disabled></label>
-                        <label>Invoiced FOB <input type="text" th:value="${clearance.worksheetInvoicedFob}" readonly class="readonly-field" disabled></label>
-                        <label>Invoiced freight <input type="text" th:value="${clearance.worksheetInvoicedFreight}" readonly class="readonly-field" disabled></label>
-                        <label>Invoiced insurance <input type="text" th:value="${clearance.worksheetInvoicedInsurance}" readonly class="readonly-field" disabled></label>
-                        <label>B/L freight amount <input type="text" th:value="${clearance.worksheetBlFreightAmount}" readonly class="readonly-field" disabled></label>
-                        <label class="span-2">B/L freight details <input type="text" th:value="${clearance.worksheetBlFreightCalc}" readonly class="readonly-field" disabled></label>
-                    </div>
-                </article>
-                <article class="panel">
                     <div class="panel-head"><h2>Dates &amp; computation</h2></div>
                     <div class="field-grid">
                         <label>Date of B/L <input type="text" th:value="${clearance.worksheetBlDate}" readonly class="readonly-field" disabled></label>
@@ -470,8 +458,6 @@
                         <label>FOB for fiscal levies <input type="text" th:value="${clearance.worksheetFiscalFob}" readonly class="readonly-field" disabled></label>
                         <label>Total value for fiscal levies <input type="text" th:value="${clearance.worksheetFiscalTotal}" readonly class="readonly-field" disabled></label>
                         <label>Total currency <input type="text" th:value="${clearance.worksheetFiscalTotalCurrency}" readonly class="readonly-field" disabled></label>
-                        <label>Checked by <input type="text" th:value="${clearance.worksheetCheckedBy}" readonly class="readonly-field" disabled></label>
-                        <label>Name of the appraiser <input type="text" th:value="${clearance.worksheetAppraiserName}" readonly class="readonly-field" disabled></label>
                     </div>
                 </article>
             </div>

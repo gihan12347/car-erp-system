@@ -99,8 +99,39 @@ class ExportCertificateParserTest {
     void toIsoDateAndMonthNormalizeCommonFormats() {
         assertThat(ExportCertificateParser.toIsoDate("2025-02-27T00:00:00")).isEqualTo("2025-02-27");
         assertThat(ExportCertificateParser.toIsoDate("27/02/2025")).isEqualTo("2025-02-27");
+        assertThat(ExportCertificateParser.toIsoDate("14/08/2025")).isEqualTo("2025-08-14");
+        assertThat(ExportCertificateParser.toIsoDate("27, SEP. 2025.")).isEqualTo("2025-09-27");
+        assertThat(ExportCertificateParser.toIsoDate("31,MAR. 2025")).isEqualTo("2025-03-31");
+        assertThat(ExportCertificateParser.toIsoDate("28, MAR. 2025")).isEqualTo("2025-03-28");
+        assertThat(ExportCertificateParser.toIsoDate("SEP. 27, 2025")).isEqualTo("2025-09-27");
+        assertThat(ExportCertificateParser.toIsoDate("2025 SEP 27")).isEqualTo("2025-09-27");
+        assertThat(ExportCertificateParser.toIsoDate("MAR. 2025")).isEqualTo("2025-03-01");
+        assertThat(ExportCertificateParser.toIsoDate("2025 MAR.")).isEqualTo("2025-03-01");
+        assertThat(ExportCertificateParser.toSlashDate("27, SEP. 2025.")).isEqualTo("2025/09/27");
         assertThat(ExportCertificateParser.toIsoMonth("01/2025")).isEqualTo("2025-01");
         assertThat(ExportCertificateParser.toIsoMonth("2025-01-15")).isEqualTo("2025-01");
+        assertThat(ExportCertificateParser.toIsoMonth("MAR. 2025")).isEqualTo("2025-03");
+        assertThat(ExportCertificateParser.toIsoMonth("27, SEP. 2025.")).isEqualTo("2025-09");
+    }
+
+    @Test
+    void resolvesTruncatedExportScheduledDateFromRawText() {
+        List<SaleProgress.DocumentAiEntity> entities = new ArrayList<>();
+        entities.add(entity("export_scheduled_day", "2025-09"));
+        entities.add(entity("first_registration_date", "2025-03"));
+        entities.add(entity("registration_date", "31,MAR. 2025"));
+        entities.add(entity("date", "28, MAR. 2025"));
+
+        String rawText = "REGISTRATION DATE\n31,MAR. 2025\nFIRST REG. DATE\nMAR. 2025\n"
+                + "EXPORT SCHEDULED DAY\n27, SEP. 2025\nDATE:\n28, MAR. 2025\n";
+
+        AuctionParseResult result = parser.parsePage(
+                new DocumentAiClient.DocumentAiResult(rawText, entities));
+
+        assertThat(result.getFields()).containsEntry("exportScheduledDate", "2025/09/27");
+        assertThat(result.getFields()).containsEntry("firstRegDate", "2025/03/01");
+        assertThat(result.getFields()).containsEntry("registrationDate", "2025/03/31");
+        assertThat(result.getFields()).containsEntry("issueDate", "2025/03/28");
     }
 
     private static SaleProgress.DocumentAiEntity entity(String type, String value) {

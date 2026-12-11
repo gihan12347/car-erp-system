@@ -95,6 +95,30 @@ class WorkingSheetDocumentAiTest {
                 .containsEntry("worksheetBlFreightAmount", "64,501.97");
     }
 
+    @Test
+    void recoversTableDatesWhenEntitiesAreSpaceSeparatedOrYearOnly() {
+        List<SaleProgress.DocumentAiEntity> entities = new ArrayList<>();
+        entities.add(entity("date_of_bl", "2025 4 19"));
+        entities.add(entity("date_of_manufacture", "2025"));
+        entities.add(entity("age_difference_for_icl", "0 3 4"));
+        entities.add(entity("date_of_1st_registration", "2025"));
+
+        String rawText = "Year\nMonth\nDate\n"
+                + "Date of B/L\n2025\n4\n19\n"
+                + "Date of Manufacture\n2025\n1\n15\n"
+                + "Age Difference for I.C.L\n0\n3\n"
+                + "Date of 1st Registration\n2025\n3\n4\n15\n"
+                + "15% of Value\nComputation of Value\nWebsite Value\n2,908,000.00\n";
+
+        AuctionParseResult result = parser.parsePage(new DocumentAiClient.DocumentAiResult(rawText, entities));
+
+        assertThat(result.getFields())
+                .containsEntry("worksheetBlDate", "2025-04-19")
+                .containsEntry("worksheetManufactureDate", "2025-01-15")
+                .containsEntry("worksheetAgeDifference", "0 years 3 months 4 days")
+                .containsEntry("worksheetFirstRegistrationDate", "2025-03-15");
+    }
+
     private static SaleProgress.DocumentAiEntity entity(String type, String value) {
         return new SaleProgress.DocumentAiEntity(type, value, 0.99);
     }

@@ -11,17 +11,14 @@
         fallbackFileName: "working-sheet",
         fieldOrder: [
             "worksheetRef", "worksheetHsCode", "worksheetVehicleType", "worksheetReferenceNo",
-            "worksheetVesselName", "worksheetChassisNo", "worksheetAgentsFob", "worksheetAgentsFobCalc",
-            "worksheetAgentsFreight", "worksheetAgentsInsurance", "worksheetInvoicedFob",
-            "worksheetInvoicedFreight", "worksheetInvoicedInsurance", "worksheetOptionsValue",
-            "worksheetBlFreightCalc", "worksheetBlFreightAmount", "worksheetBlDate", "worksheetManufactureDate",
+            "worksheetVesselName", "worksheetChassisNo", "worksheetBlDate", "worksheetManufactureDate",
             "worksheetAgeDifference", "worksheetFirstRegistrationDate", "worksheetWebsiteValue",
             "worksheetLocalTaxes", "worksheetFifteenPercent", "worksheetFobValue85", "worksheetFobValue85Currency",
             "worksheetLcNo", "worksheetLcAmount", "worksheetLcBank", "worksheetLcImporter",
             "worksheetLcIssueDate", "worksheetLcExpiryDate", "worksheetLcAmendmentDate",
             "worksheetClearingAgent", "worksheetChaNo", "worksheetFiscalFob", "worksheetFiscalFreight",
             "worksheetFiscalInsurance", "worksheetFiscalOptions", "worksheetFiscalTotal",
-            "worksheetFiscalTotalCurrency", "worksheetCheckedBy", "worksheetAppraiserName"
+            "worksheetFiscalTotalCurrency"
         ]
     });
 })();

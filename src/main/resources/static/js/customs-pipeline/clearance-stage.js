@@ -308,6 +308,7 @@ window.ClearanceStage = function (config) {
             var el = document.getElementById(key);
             if (el) {
                 el.value = String(value).trim();
+                el.dispatchEvent(new Event("change", { bubbles: true }));
                 filled++;
             }
         });

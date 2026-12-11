@@ -112,6 +112,7 @@ public class WorkingSheet implements DocumentParser {
                 result.put(field, value);
             }
         }
+        fillDateTableFromText(result, documentAi.getText());
         if (!result.getFields().containsKey("worksheetBlFreightAmount")) {
             String amount = lastAmount(result.getFields().get("worksheetBlFreightCalc"));
             if (amount != null) {
@@ -184,16 +185,182 @@ public class WorkingSheet implements DocumentParser {
         return raw;
     }
 
+    private static final Pattern SPACE_YMD_PATTERN = Pattern.compile("^((?:19|20)\\d{2})\\s+(\\d{1,2})\\s+(\\d{1,2})$");
+    private static final Pattern TABLE_ROW_LABEL_PATTERN = Pattern.compile(
+            "(Date\\s+of\\s+B/?L|Date\\s+of\\s+Manufacture|Age\\s+Difference\\s+for\\s+I\\.?C\\.?L\\.?|Date\\s+of\\s+1st\\s+Registration)",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern TABLE_END_PATTERN = Pattern.compile(
+            "(?:Computation\\s+of\\s+Value|Website\\s+Value|15\\s*%\\s+of\\s+Value|DETAILS\\s+OF\\s+THE\\s+LC)",
+            Pattern.CASE_INSENSITIVE
+    );
+    private static final Pattern TABLE_INT_PATTERN = Pattern.compile("(?<!\\d)(\\d{1,4})(?!\\s*%|\\d)");
+    private static final Pattern AGE_DAYS_PATTERN = Pattern.compile("(\\d+)\\s*days?", Pattern.CASE_INSENSITIVE);
+
     static String toDate(String raw) {
-        Matcher isoDateTime = RegexConstants.Dates.ISO_DATE_TIME_PATTERN.matcher(raw);
+        if (raw == null) {
+            return null;
+        }
+        String value = raw.trim().replaceAll("\\s+", " ");
+        Matcher isoDateTime = RegexConstants.Dates.ISO_DATE_TIME_PATTERN.matcher(value);
         if (isoDateTime.matches()) {
             return isoDateTime.group(1);
         }
-        Matcher iso = RegexConstants.Dates.ISO_DATE_PATTERN.matcher(raw);
+        Matcher iso = RegexConstants.Dates.ISO_DATE_PATTERN.matcher(value);
         if (iso.find()) {
             return iso.group();
         }
-        return raw;
+        Matcher spaceYmd = SPACE_YMD_PATTERN.matcher(value);
+        if (spaceYmd.matches()) {
+            int year = Integer.parseInt(spaceYmd.group(1));
+            int month = Integer.parseInt(spaceYmd.group(2));
+            int day = Integer.parseInt(spaceYmd.group(3));
+            if (month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+                return Utils.formatDate(year, month, day);
+            }
+        }
+        String full = ExportCertificateParser.extractFullIsoDate(value);
+        if (full != null) {
+            return full;
+        }
+        return value;
+    }
+
+    static void fillDateTableFromText(AuctionParseResult result, String rawText) {
+        if (result == null || rawText == null || rawText.trim().isEmpty()) {
+            return;
+        }
+        boolean needsBl = isIncompleteDate(result.getFields().get("worksheetBlDate"));
+        boolean needsMfg = isIncompleteDate(result.getFields().get("worksheetManufactureDate"));
+        boolean needsFirstReg = isIncompleteDate(result.getFields().get("worksheetFirstRegistrationDate"));
+        if (!needsBl && !needsMfg && !needsFirstReg) {
+            return;
+        }
+
+        Matcher labelMatcher = TABLE_ROW_LABEL_PATTERN.matcher(rawText);
+        List<String> labels = new ArrayList<>();
+        List<Integer> labelStarts = new ArrayList<>();
+        List<Integer> labelEnds = new ArrayList<>();
+        while (labelMatcher.find()) {
+            labels.add(labelMatcher.group(1).toLowerCase(Locale.ROOT));
+            labelStarts.add(labelMatcher.start());
+            labelEnds.add(labelMatcher.end());
+        }
+        if (labels.isEmpty()) {
+            return;
+        }
+
+        int tableEnd = rawText.length();
+        Matcher endMatcher = TABLE_END_PATTERN.matcher(rawText);
+        if (endMatcher.find(labelEnds.get(0))) {
+            tableEnd = endMatcher.start();
+        }
+
+        Map<String, List<Integer>> rowNumbers = new LinkedHashMap<>();
+        for (int i = 0; i < labels.size(); i++) {
+            int segStart = labelEnds.get(i);
+            int segEnd = (i + 1 < labels.size()) ? labelStarts.get(i + 1) : tableEnd;
+            if (segStart >= segEnd || segStart >= tableEnd) {
+                continue;
+            }
+            segEnd = Math.min(segEnd, tableEnd);
+            String segment = rawText.substring(segStart, segEnd);
+            List<Integer> nums = new ArrayList<>();
+            Matcher m = TABLE_INT_PATTERN.matcher(segment);
+            while (m.find()) {
+                nums.add(Integer.valueOf(m.group(1)));
+            }
+            String key = canonicalRowKey(labels.get(i));
+            if (key != null && !rowNumbers.containsKey(key)) {
+                rowNumbers.put(key, nums);
+            }
+        }
+
+        Integer ageDays = extractAgeDays(result.getFields().get("worksheetAgeDifference"));
+        List<Integer> ageNums = rowNumbers.get("age");
+        boolean ageMissingDay = ageNums != null && ageNums.size() == 2;
+
+        if (needsBl) {
+            String blDate = parseTableDate(rowNumbers.get("bl"), false, null);
+            if (blDate != null) {
+                result.put("worksheetBlDate", blDate);
+            }
+        }
+        if (needsMfg) {
+            String mfgDate = parseTableDate(rowNumbers.get("mfg"), false, null);
+            if (mfgDate != null) {
+                result.put("worksheetManufactureDate", mfgDate);
+            }
+        }
+        if (needsFirstReg) {
+            String firstRegDate = parseTableDate(rowNumbers.get("firstReg"), ageMissingDay, ageDays);
+            if (firstRegDate != null) {
+                result.put("worksheetFirstRegistrationDate", firstRegDate);
+            }
+        }
+    }
+
+    private static boolean isIncompleteDate(String value) {
+        return value == null || !value.trim().matches("\\d{4}-\\d{2}-\\d{2}");
+    }
+
+    private static String canonicalRowKey(String label) {
+        if (label.contains("b/l") || label.contains("bl")) {
+            return "bl";
+        }
+        if (label.contains("manufacture")) {
+            return "mfg";
+        }
+        if (label.contains("age")) {
+            return "age";
+        }
+        if (label.contains("1st") || label.contains("registration")) {
+            return "firstReg";
+        }
+        return null;
+    }
+
+    private static Integer extractAgeDays(String ageText) {
+        if (ageText == null) {
+            return null;
+        }
+        Matcher m = AGE_DAYS_PATTERN.matcher(ageText);
+        return m.find() ? Integer.valueOf(m.group(1)) : null;
+    }
+
+    private static String parseTableDate(List<Integer> nums, boolean allowLeakedAgeDay, Integer ageDays) {
+        if (nums == null || nums.size() < 3) {
+            return null;
+        }
+        int yearIdx = -1;
+        for (int i = 0; i < nums.size(); i++) {
+            int v = nums.get(i);
+            if (v >= 1900 && v <= 2100) {
+                yearIdx = i;
+                break;
+            }
+        }
+        if (yearIdx < 0 || yearIdx + 2 >= nums.size()) {
+            return null;
+        }
+        int year = nums.get(yearIdx);
+        int month = nums.get(yearIdx + 1);
+        int day;
+        if (allowLeakedAgeDay && yearIdx + 3 < nums.size()) {
+            int third = nums.get(yearIdx + 2);
+            int fourth = nums.get(yearIdx + 3);
+            if (ageDays != null && third == ageDays && fourth >= 1 && fourth <= 31) {
+                day = fourth;
+            } else {
+                day = third;
+            }
+        } else {
+            day = nums.get(yearIdx + 2);
+        }
+        if (month < 1 || month > 12 || day < 1 || day > 31) {
+            return null;
+        }
+        return Utils.formatDate(year, month, day);
     }
 
     static String lastAmount(String details) {
