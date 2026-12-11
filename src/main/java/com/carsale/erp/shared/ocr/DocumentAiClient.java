@@ -1,15 +1,26 @@
 package com.carsale.erp.shared.ocr;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
 
 import com.carsale.erp.shared.document.DocumentParser;
 import com.carsale.erp.shared.document.document.ExportCertificateParser;
@@ -39,6 +50,9 @@ public class DocumentAiClient {
     private static final int CONNECT_TIMEOUT_MS = 30_000;
     private static final int READ_TIMEOUT_MS = 180_000;
     private static final String RESPONSE_FIELD_MASK = "text,entities";
+    private static final int OPTIMIZE_THRESHOLD_BYTES = 350_000;
+    private static final int MAX_IMAGE_SIDE_PX = 1600;
+    private static final float JPEG_QUALITY = 0.82f;
 
     private final GoogleServiceAccountAuth googleAuth;
     private final String configuredProjectId;
@@ -87,11 +101,31 @@ public class DocumentAiClient {
                     + (maxUploadBytes / 1_000_000) + " MB).");
         }
 
+        long totalStartMs = System.currentTimeMillis();
         String projectId = resolveProjectId();
+        long t0 = System.currentTimeMillis();
         byte[] bytes = Files.readAllBytes(file.toPath());
-        String mimeType = mimeType(originalName, file.getName());
-        String token = googleAuth.accessToken(GoogleServiceAccountAuth.CLOUD_PLATFORM_SCOPE);
+        long readFileMs = System.currentTimeMillis() - t0;
 
+        String mimeType = mimeType(originalName, file.getName());
+        long optimizeMs = 0L;
+        if (mimeType.startsWith("image/") && bytes.length > OPTIMIZE_THRESHOLD_BYTES) {
+            long optStart = System.currentTimeMillis();
+            byte[] optimized = optimizeImageForDocumentAi(file);
+            optimizeMs = System.currentTimeMillis() - optStart;
+            if (optimized != null && optimized.length < bytes.length) {
+                log.info("Optimized image for Document AI: {} bytes -> {} bytes ({} ms)",
+                        bytes.length, optimized.length, optimizeMs);
+                bytes = optimized;
+                mimeType = "image/jpeg";
+            }
+        }
+
+        long authStart = System.currentTimeMillis();
+        String token = googleAuth.accessToken(GoogleServiceAccountAuth.CLOUD_PLATFORM_SCOPE);
+        long authTokenMs = System.currentTimeMillis() - authStart;
+
+        long serializeStart = System.currentTimeMillis();
         Map<String, Object> rawDocument = new LinkedHashMap<>();
         rawDocument.put("content", Base64.getEncoder().encodeToString(bytes));
         rawDocument.put("mimeType", mimeType);
@@ -111,22 +145,78 @@ public class DocumentAiClient {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.setBearerAuth(token);
+        String json = objectMapper.writeValueAsString(body);
+        long serializeMs = System.currentTimeMillis() - serializeStart;
 
-        log.info("Sending {} ({} bytes, {}) to Document AI processor {} ({})",
-                originalName != null ? originalName : file.getName(), size, mimeType, processId, location);
+        log.info("Sending {} ({} bytes, payload {} chars, {}) to Document AI processor {} ({})",
+                originalName != null ? originalName : file.getName(), bytes.length, json.length(), mimeType, processId, location);
 
         try {
-            long startMs = System.currentTimeMillis();
-            String json = objectMapper.writeValueAsString(body);
+            long httpStart = System.currentTimeMillis();
             ResponseEntity<String> response = restTemplate.postForEntity(
                     url, new HttpEntity<>(json, headers), String.class);
+            long googleHttpMs = System.currentTimeMillis() - httpStart;
             String responseBody = response.getBody();
-            log.info("Document AI processor {} responded in {} ms ({} chars)",
-                    processId, System.currentTimeMillis() - startMs,
+
+            long parseStart = System.currentTimeMillis();
+            DocumentAiResult parsed = parseResponse(responseBody);
+            long parseMs = System.currentTimeMillis() - parseStart;
+            long totalMs = System.currentTimeMillis() - totalStartMs;
+
+            log.info("[TIMING] Document AI processor {}: total={}ms (read={}ms, optimize={}ms, auth={}ms, serialize={}ms, googleHttp={}ms, parse={}ms, respChars={})",
+                    processId, totalMs, readFileMs, optimizeMs, authTokenMs, serializeMs, googleHttpMs, parseMs,
                     responseBody != null ? responseBody.length() : 0);
-            return parseResponse(responseBody);
+            return parsed;
         } catch (HttpClientErrorException ex) {
             throw new IOException("Document AI HTTP error: " + ex.getResponseBodyAsString(), ex);
+        }
+    }
+
+    private static byte[] optimizeImageForDocumentAi(File file) {
+        try {
+            BufferedImage source = ImageIO.read(file);
+            if (source == null) {
+                return null;
+            }
+            int width = source.getWidth();
+            int height = source.getHeight();
+            double scale = 1.0d;
+            if (width > MAX_IMAGE_SIDE_PX || height > MAX_IMAGE_SIDE_PX) {
+                scale = Math.min((double) MAX_IMAGE_SIDE_PX / width, (double) MAX_IMAGE_SIDE_PX / height);
+            }
+            int targetW = Math.max(1, (int) Math.round(width * scale));
+            int targetH = Math.max(1, (int) Math.round(height * scale));
+
+            BufferedImage rgb = new BufferedImage(targetW, targetH, BufferedImage.TYPE_INT_RGB);
+            Graphics2D g = rgb.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, targetW, targetH);
+            g.drawImage(source, 0, 0, targetW, targetH, null);
+            g.dispose();
+
+            Iterator<ImageWriter> writers = ImageIO.getImageWritersByFormatName("jpeg");
+            if (!writers.hasNext()) {
+                return null;
+            }
+            ImageWriter writer = writers.next();
+            try (ByteArrayOutputStream out = new ByteArrayOutputStream();
+                 ImageOutputStream ios = ImageIO.createImageOutputStream(out)) {
+                writer.setOutput(ios);
+                ImageWriteParam param = writer.getDefaultWriteParam();
+                if (param.canWriteCompressed()) {
+                    param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+                    param.setCompressionQuality(JPEG_QUALITY);
+                }
+                writer.write(null, new IIOImage(rgb, null, null), param);
+                ios.flush();
+                return out.toByteArray();
+            } finally {
+                writer.dispose();
+            }
+        } catch (Throwable ex) {
+            log.debug("Skipping image optimization for Document AI: {}", ex.toString());
+            return null;
         }
     }
 

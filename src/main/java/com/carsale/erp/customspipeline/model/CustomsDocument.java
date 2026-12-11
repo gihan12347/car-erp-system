@@ -13,6 +13,11 @@ import javax.persistence.PrimaryKeyJoinColumn;
 import javax.persistence.SecondaryTable;
 import javax.persistence.SecondaryTables;
 import javax.persistence.Table;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.Locale;
 
 @Setter
 @Getter
@@ -746,5 +751,22 @@ public class CustomsDocument {
     private String heightCm;
     @Transient
     private String grade;
+
+    public String formatAmount(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String cleaned = raw.replace(",", "").replaceAll("[^0-9.\\-]", "").trim();
+        if (cleaned.isEmpty()) {
+            return raw;
+        }
+        try {
+            BigDecimal value = new BigDecimal(cleaned).setScale(2, RoundingMode.HALF_UP);
+            DecimalFormat formatter = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(Locale.US));
+            return formatter.format(value);
+        } catch (NumberFormatException e) {
+            return raw;
+        }
+    }
 
 }

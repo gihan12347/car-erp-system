@@ -82,6 +82,21 @@
         }
     }
 
+    function formatField(id) {
+        var el = document.getElementById(id);
+        if (!el || !el.value || !el.value.trim()) {
+            return;
+        }
+        var num = parseNumber(el.value);
+        if (num != null) {
+            el.value = formatAmount(num, 2);
+        }
+    }
+
+    function formatAllAmountFields() {
+        LINE_IDS.concat([TOTAL_ID, VALUE_ID]).forEach(formatField);
+    }
+
     function bindBreakdown() {
         LINE_IDS.forEach(function (id) {
             var el = document.getElementById(id);
@@ -93,6 +108,9 @@
             });
             el.addEventListener("change", function () {
                 refreshBreakdown(true);
+            });
+            el.addEventListener("blur", function () {
+                formatField(id);
             });
         });
 
@@ -107,7 +125,21 @@
             el.addEventListener("change", function () {
                 refreshBreakdown(false);
             });
+            if (id === TOTAL_ID) {
+                el.addEventListener("blur", function () {
+                    formatField(id);
+                });
+            }
         });
+
+        var valueEl = document.getElementById(VALUE_ID);
+        if (valueEl) {
+            valueEl.addEventListener("blur", function () {
+                formatField(VALUE_ID);
+            });
+        }
+
+        formatAllAmountFields();
     }
 
     ClearanceStage({
@@ -125,6 +157,7 @@
             "invoiceTotal", "exchangeRate", "valueNcy"
         ],
         onFilled: function () {
+            formatAllAmountFields();
             var totalEl = document.getElementById(TOTAL_ID);
             var valueEl = document.getElementById(VALUE_ID);
             if (!parseNumber((totalEl || {}).value)) {

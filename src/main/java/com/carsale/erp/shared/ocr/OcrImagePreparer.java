@@ -55,6 +55,38 @@ public class OcrImagePreparer {
         return parsePage(file, documentParser, provider, resolveLanguage(documentParser));
     }
 
+    public String extractText(MultipartFile file, String provider) {
+        if (file == null || file.isEmpty()) {
+            return "";
+        }
+        File temp = null;
+        try {
+            temp = File.createTempFile("detect-type-", Utils.suffix(file.getOriginalFilename()));
+            try (InputStream input = file.getInputStream()) {
+                Files.copy(input, temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            OcrClient client = ocrClients.clientFor(provider);
+            BufferedImage image = ImageIO.read(temp);
+            if (image == null) {
+                return "";
+            }
+            File imageTemp = writeUploadImage(prepare(image), client);
+            try {
+                long ocrStart = System.currentTimeMillis();
+                String text = client.recognize(imageTemp, language);
+                log.info("[TIMING] detectType OCR ({}): {}ms", provider, System.currentTimeMillis() - ocrStart);
+                return text == null ? "" : text;
+            } finally {
+                tryDelete(imageTemp);
+            }
+        } catch (Throwable ex) {
+            log.warn("Document type OCR check failed: {}", ex.toString());
+            return "";
+        } finally {
+            tryDelete(temp);
+        }
+    }
+
     public AuctionParseResult parsePage(MultipartFile file, DocumentParser documentParser, String provider, String language) {
         AuctionParseResult failed = AuctionParseResult.builder().build();
         String documentName = documentParser.getDocumentName();
@@ -64,17 +96,23 @@ public class OcrImagePreparer {
             return failed;
         }
         File temp = null;
+        long startMs = System.currentTimeMillis();
         try {
             String prefix = Utils.toSlug(documentName);
             temp = File.createTempFile(prefix, Utils.suffix(file.getOriginalFilename()));
             try (InputStream input = file.getInputStream()) {
                 Files.copy(input, temp.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
+            long copyMs = System.currentTimeMillis() - startMs;
             String ocrLanguage = (language == null || language.trim().isEmpty())
                     ? resolveLanguage(documentParser)
                     : language.trim();
             AuctionParseResult parsed = readDocumentText(
                     temp, file.getOriginalFilename(), ocrLanguage, provider, documentParser);
+            log.info("[TIMING] parsePage({}) total={}ms (copyTemp={}ms, success={}, fields={})",
+                    documentName, System.currentTimeMillis() - startMs, copyMs,
+                    parsed != null && parsed.isSuccess(),
+                    parsed != null && parsed.getFields() != null ? parsed.getFields().size() : 0);
             log.info("OCR text:\n{}", parsed.getRawText());
             return parsed;
         } catch (Throwable ex) {

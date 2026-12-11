@@ -7,6 +7,8 @@ import com.carsale.erp.shared.document.DocumentUploads;
 import com.carsale.erp.shared.document.InlineDocumentResponse;
 import com.carsale.erp.importpipeline.util.ImportStageUrls;
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import com.carsale.erp.importpipeline.model.EquipmentInspection;
 import com.carsale.erp.importpipeline.util.EquipmentInspectionFields;
@@ -131,6 +133,16 @@ public class EquipmentConditionController {
     @ResponseBody
     public SheetUploadResult uploadDocument(@RequestParam("file") MultipartFile file) {
         return DocumentUploads.store(() -> documentStorageService.storeEquipment(file), "Could not save the document. ");
+    }
+
+    @PostMapping("/detect-type")
+    @ResponseBody
+    public Map<String, String> detectDocumentType(@RequestParam("file") MultipartFile file) {
+        String text = imagePreparer.extractText(file, "google");
+        String type = EquipmentInspectionParser.detectDocumentType(text);
+        Map<String, String> response = new LinkedHashMap<>();
+        response.put("documentType", type);
+        return response;
     }
 
     @PostMapping("/parse-document")

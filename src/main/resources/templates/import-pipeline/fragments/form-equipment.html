@@ -45,7 +45,7 @@
                     '',
                     ${record.documentOriginalName},
                     'Choose a JPG, PNG, or PDF inspection sheet to upload and preview.',
-                    'ocrspace')"></div>
+                    'google-only')"></div>
             </div>
 
             <div class="sheet-fields preship-fields equipment-fields">
@@ -57,6 +57,12 @@
                         </label>
                         <div id="chassisDuplicateNotice" class="chassis-duplicate-notice alert-warn" hidden></div>
                     </div>
+                </article>
+
+                <article class="panel import-view-empty" id="equipmentDocTypePrompt">
+                    <i class="fa-solid fa-file-circle-question"></i>
+                    <strong id="equipmentDocTypePromptTitle">Upload inspection sheet to continue</strong>
+                    <p id="equipmentDocTypePromptMessage">Upload a JEVIC or JAAI vehicle condition report on the left. The matching equipment fields will appear once the document type is identified.</p>
                 </article>
 
                 <article class="panel">
@@ -114,7 +120,7 @@
     </script>
     <script th:src="@{/js/shared/app.js(v=20260905k)}"></script>
     <script th:src="@{/js/shared/document-viewer.js(v=20260826d)}"></script>
-    <script th:src="@{/js/import-pipeline/equipment.js(v=20260829a)}"></script>
+    <script th:src="@{/js/import-pipeline/equipment.js(v=20261211a)}"></script>
     <script th:src="@{/js/shared/chassis-check.js(v=20260827a)}"></script>
 </th:block>
 

@@ -83,7 +83,7 @@
 
             <p th:if="${error}" class="alert alert-error" th:text="${error}"></p>
             <p th:if="${notice}" class="alert alert-warn" th:text="${notice}"></p>
-            <p th:if="${successMessage}" class="alert alert-error" th:text="${successMessage}"></p>
+            <p th:if="${successMessage}" class="alert alert-ok" th:text="${successMessage}"></p>
             <p th:if="${errorMessage}" class="alert alert-error" th:text="${errorMessage}"></p>
 
             <th:block th:if="${editMode or currentStage == 'auction'}">

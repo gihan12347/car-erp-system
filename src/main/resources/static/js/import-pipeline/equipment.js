@@ -24,9 +24,126 @@
     var objectUrl = null;
     var FIELD_ORDER = window.EQUIPMENT_FIELD_ORDER || [];
     var currentFieldIndex = 0;
+    var detectedDocType = null;
+    var JAAI_FIELD_KEYS = {
+        airConditioning: true,
+        powerSteering: true,
+        navigation: true,
+        floorMats: true,
+        alloyWheels: true,
+        driversAirbag: true,
+        absBrakingSystem: true,
+        jack: true,
+        tyreWrench: true,
+        chargingCable: true
+    };
 
     if (!input) {
         return;
+    }
+
+    function getEquipmentPanels() {
+        var container = document.querySelector(".equipment-fields");
+        if (!container) {
+            return [];
+        }
+        var panels = container.querySelectorAll("article.panel");
+        var result = [];
+        for (var i = 0; i < panels.length; i++) {
+            if (panels[i].querySelector(".equipment-grid")) {
+                result.push(panels[i]);
+            }
+        }
+        return result;
+    }
+
+    function setPrompt(show, title, message) {
+        var prompt = document.getElementById("equipmentDocTypePrompt");
+        if (!prompt) {
+            return;
+        }
+        prompt.hidden = !show;
+        var titleEl = document.getElementById("equipmentDocTypePromptTitle");
+        var msgEl = document.getElementById("equipmentDocTypePromptMessage");
+        if (titleEl && title) {
+            titleEl.textContent = title;
+        }
+        if (msgEl && message) {
+            msgEl.textContent = message;
+        }
+    }
+
+    function hasAnyFilledEquipmentField() {
+        var checked = document.querySelector(".equipment-fields input[type='radio']:checked");
+        return !!checked;
+    }
+
+    function detectTypeFromText(text) {
+        if (!text) {
+            return "UNKNOWN";
+        }
+        var upper = String(text).toUpperCase();
+        if (upper.indexOf("JEVIC") >= 0
+                || (upper.indexOf("INTERIOR EQUIPMENT") >= 0 && upper.indexOf("EXTERIOR EQUIPMENT") >= 0)
+                || (upper.indexOf("INTERIOR EQUIPMENT") >= 0 && upper.indexOf("SAFETY EQUIPMENT") >= 0)) {
+            return "JEVIC";
+        }
+        if (upper.indexOf("JAAI") >= 0
+                || upper.indexOf("JAPAN AUTO APPRAISAL INSTITUTE") >= 0
+                || upper.indexOf("LIST ACCESSORIES SHEET") >= 0) {
+            return "JAAI";
+        }
+        return "UNKNOWN";
+    }
+
+    function applyDocumentTypeUi(docType) {
+        var panels = getEquipmentPanels();
+        if (docType === "EMPTY") {
+            panels.forEach(function (panel) {
+                panel.hidden = true;
+            });
+            setPrompt(
+                true,
+                "Upload inspection sheet to continue",
+                "Upload a JEVIC or JAAI vehicle condition report on the left. The matching equipment fields will appear once the document type is identified."
+            );
+            updateActionButtons();
+            return;
+        }
+        if (docType === "LOADING") {
+            panels.forEach(function (panel) {
+                panel.hidden = true;
+            });
+            setPrompt(
+                true,
+                "Identifying document type...",
+                "Please wait while we check whether this is a JEVIC or JAAI vehicle condition report."
+            );
+            if (fillBtn) {
+                fillBtn.disabled = true;
+            }
+            return;
+        }
+
+        setPrompt(false);
+        var isJaai = docType === "JAAI";
+        panels.forEach(function (panel) {
+            panel.hidden = false;
+            var fields = panel.querySelectorAll(".equipment-field");
+            fields.forEach(function (field) {
+                if (isJaai) {
+                    field.hidden = !JAAI_FIELD_KEYS[field.id];
+                } else {
+                    field.hidden = false;
+                }
+            });
+            var subgroups = panel.querySelectorAll(".equipment-subgroup");
+            subgroups.forEach(function (sub) {
+                sub.hidden = isJaai;
+            });
+        });
+
+        updateActionButtons();
     }
 
     function hasSavedDocument() {
@@ -34,6 +151,9 @@
     }
 
     function canAutoFill() {
+        if (detectedDocType === "JAAI" || detectedDocType === "LOADING") {
+            return false;
+        }
         return !!selectedFile || hasSavedDocument();
     }
 
@@ -236,10 +356,39 @@
         xhr.send(data);
     }
 
+    function detectDocumentType(file, onDone) {
+        var data = new FormData();
+        data.append("file", file);
+        var token = document.querySelector('meta[name="_csrf"]');
+        var header = document.querySelector('meta[name="_csrf_header"]');
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", "/equipment/detect-type");
+        xhr.timeout = 60000;
+        if (token && header) {
+            xhr.setRequestHeader(header.content, token.content);
+        }
+        xhr.onload = function () {
+            try {
+                var res = JSON.parse(xhr.responseText);
+                onDone((res && res.documentType) || "UNKNOWN");
+            } catch (e) {
+                onDone("UNKNOWN");
+            }
+        };
+        xhr.onerror = function () {
+            onDone("UNKNOWN");
+        };
+        xhr.ontimeout = function () {
+            onDone("UNKNOWN");
+        };
+        xhr.send(data);
+    }
+
     function selectFile(file) {
         selectedFile = file;
-        updateActionButtons();
-        setStatus("Saving document...", true);
+        detectedDocType = "LOADING";
+        applyDocumentTypeUi("LOADING");
+        setStatus("Uploading document and identifying type...", true);
 
         uploadDocument(file, function (result) {
             clearObjectUrl();
@@ -254,18 +403,38 @@
             if (previewFrame) {
                 previewFrame.scrollIntoView({ behavior: "smooth", block: "nearest" });
             }
-            setStatus("Document saved. Click Auto fill to read interior, exterior, and safety equipment.", true);
+            setStatus("Document saved. Identifying document type...", true);
+
+            detectDocumentType(file, function (docType) {
+                detectedDocType = docType;
+                applyDocumentTypeUi(docType);
+                if (docType === "JAAI") {
+                    setStatus("JAAI certificate detected. Auto-fill is disabled for JAAI — only required JAAI fields are shown; please fill them manually.", false);
+                } else if (docType === "JEVIC") {
+                    setStatus("JEVIC certificate detected. Click Auto fill to read interior, exterior, and safety equipment.", true);
+                } else {
+                    setStatus("Document saved. Click Auto fill to read interior, exterior, and safety equipment.", true);
+                }
+            });
         }, function (message) {
             selectedFile = null;
-            updateActionButtons();
+            detectedDocType = hasSavedDocument() || hasAnyFilledEquipmentField() ? "UNKNOWN" : "EMPTY";
+            applyDocumentTypeUi(detectedDocType);
             setStatus(message, false);
         });
     }
 
     function initExistingDocument() {
         if (!hasSavedDocument()) {
-            updateActionButtons();
+            detectedDocType = hasAnyFilledEquipmentField() ? "UNKNOWN" : "EMPTY";
+            applyDocumentTypeUi(detectedDocType);
             return;
+        }
+        var ocrTextEl = document.getElementById("ocrText");
+        detectedDocType = detectTypeFromText(ocrTextEl ? ocrTextEl.value : "");
+        applyDocumentTypeUi(detectedDocType);
+        if (detectedDocType === "JAAI") {
+            setStatus("JAAI certificate detected. Auto-fill is disabled for JAAI — only required JAAI fields are shown; please fill them manually.", false);
         }
         previewName = documentOriginalNameInput
             ? documentOriginalNameInput.value
