@@ -878,8 +878,52 @@ public class DatabaseSchemaUpdater implements CommandLineRunner {
                             + ") ENGINE=InnoDB ROW_FORMAT=DYNAMIC"
             );
             log.info("Verified table clearance_charge_advices");
+            alignTableCollationWith("clearance_charge_advices", "clearance_documents", "chassis_no");
         } catch (Exception ex) {
             log.warn("Could not create clearance_charge_advices: {}", ex.getMessage());
+        }
+    }
+
+    private void alignTableCollationWith(String targetTable, String referenceTable, String column) {
+        try {
+            String refCollation = columnCollation(referenceTable, column);
+            String targetCollation = columnCollation(targetTable, column);
+            if (refCollation == null || refCollation.equalsIgnoreCase(targetCollation)) {
+                return;
+            }
+            if (!refCollation.matches(RegexConstants.Text.SQL_IDENT)) {
+                return;
+            }
+            String charset = refCollation.contains("_")
+                    ? refCollation.substring(0, refCollation.indexOf('_'))
+                    : "utf8mb4";
+            if (!charset.matches(RegexConstants.Text.SQL_IDENT)) {
+                return;
+            }
+            jdbcTemplate.execute(
+                    "ALTER TABLE " + targetTable
+                            + " CONVERT TO CHARACTER SET " + charset
+                            + " COLLATE " + refCollation
+            );
+            log.info("Aligned {}.{} collation from {} to {}", targetTable, column, targetCollation, refCollation);
+        } catch (Exception ex) {
+            log.warn("Could not align collation for {}: {}", targetTable, ex.getMessage());
+        }
+    }
+
+    private String columnCollation(String table, String column) {
+        try {
+            return jdbcTemplate.queryForObject(
+                    "SELECT COLLATION_NAME FROM INFORMATION_SCHEMA.COLUMNS "
+                            + "WHERE TABLE_SCHEMA = DATABASE() "
+                            + "AND UPPER(TABLE_NAME) = UPPER(?) "
+                            + "AND UPPER(COLUMN_NAME) = UPPER(?)",
+                    String.class,
+                    table,
+                    column
+            );
+        } catch (Exception ex) {
+            return null;
         }
     }
 
