@@ -193,14 +193,20 @@ public class PublicVehicleView {
     }
 
     public static final class Feature {
+        private final String key;
         private final String label;
         private final String icon;
         private final String group;
 
-        public Feature(String label, String icon, String group) {
+        public Feature(String key, String label, String icon, String group) {
+            this.key = key;
             this.label = label;
             this.icon = icon;
             this.group = group;
+        }
+
+        public String getKey() {
+            return key;
         }
 
         public String getLabel() {

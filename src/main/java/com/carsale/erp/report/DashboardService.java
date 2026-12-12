@@ -1244,7 +1244,7 @@ public class DashboardService {
     }
 
     private static String money(BigDecimal value) {
-        DecimalFormat format = new DecimalFormat("#,##0.##");
+        DecimalFormat format = new DecimalFormat("#,##0.00");
         return "Rs. " + format.format(value);
     }
 

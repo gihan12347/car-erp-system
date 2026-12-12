@@ -319,7 +319,7 @@ public class ReportService {
     }
 
     public static String formatMoney(BigDecimal value) {
-        DecimalFormat format = new DecimalFormat("#,##0.##");
+        DecimalFormat format = new DecimalFormat("#,##0.00");
         return "Rs. " + format.format(value);
     }
 

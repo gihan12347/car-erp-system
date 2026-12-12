@@ -147,7 +147,7 @@ class VehicleShareServiceTest {
 
         VehicleShareService.SharePrice price = VehicleShareService.sharePrice(listing);
 
-        assertEquals("Rs. 6,500,000", price.price);
+        assertEquals("Rs. 6,500,000.00", price.price);
         assertEquals("Rs. 7,209,327.09", price.listPrice);
     }
 
@@ -157,14 +157,14 @@ class VehicleShareServiceTest {
         equal.setActualPrice("7,200,000");
         equal.setAskingPrice("7,200,000");
         VehicleShareService.SharePrice same = VehicleShareService.sharePrice(equal);
-        assertEquals("Rs. 7,200,000", same.price);
+        assertEquals("Rs. 7,200,000.00", same.price);
         assertNull(same.listPrice);
 
         SaleListing higher = new SaleListing();
         higher.setActualPrice("6,000,000");
         higher.setAskingPrice("7,200,000");
         VehicleShareService.SharePrice above = VehicleShareService.sharePrice(higher);
-        assertEquals("Rs. 7,200,000", above.price);
+        assertEquals("Rs. 7,200,000.00", above.price);
         assertNull(above.listPrice);
     }
 
@@ -174,6 +174,17 @@ class VehicleShareServiceTest {
         assertEquals("Alloy wheels", VehicleShareService.featureLabel("Alloy wheels", "OK"));
         assertNull(VehicleShareService.featureLabel("ABS", "NO"));
         assertNull(VehicleShareService.featureLabel("Cab type", "N/A"));
+    }
+
+    @Test
+    void hiddenShareFeaturesAreParsedFromVehicle() {
+        Vehicle vehicle = vehicle("ABC");
+        vehicle.setHiddenShareFeatures("camera, navigation, absBrakingSystem");
+        assertTrue(VehicleShareService.hiddenFeatureKeys(vehicle).contains("camera"));
+        assertTrue(VehicleShareService.hiddenFeatureKeys(vehicle).contains("navigation"));
+        assertTrue(VehicleShareService.hiddenFeatureKeys(vehicle).contains("absBrakingSystem"));
+        assertEquals(3, VehicleShareService.hiddenFeatureKeys(vehicle).size());
+        assertTrue(VehicleShareService.hiddenFeatureKeys(vehicle("XYZ")).isEmpty());
     }
 
     @Test

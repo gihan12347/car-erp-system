@@ -229,6 +229,35 @@
                         <p class="summary-doc-empty" id="summaryDocEmpty" hidden>Nothing to show in this view.</p>
                     </article>
 
+                    <article class="panel summary-block" id="share-features"
+                             th:if="${summary.shareFeatureGroups != null and !summary.shareFeatureGroups.isEmpty()}"
+                             th:attr="data-share-features-url=@{/vehicle/{c}/share-features(c=${summary.vehicle.chassisNo})}">
+                        <div class="summary-block-head">
+                            <div>
+                                <h2>Features and options</h2>
+                                <p>Click an attribute to show or hide it on the public share page. Changes save automatically.</p>
+                            </div>
+                        </div>
+                        <div class="summary-share-features" id="shareFeaturesPanel">
+                            <p class="summary-share-features-note" id="shareFeaturesNote" hidden></p>
+                            <section class="summary-feature-group" th:each="group : ${summary.shareFeatureGroups}">
+                                <h3 th:text="${group.title}">Comfort</h3>
+                                <ul class="summary-feature-list">
+                                    <li th:each="feature : ${group.features}">
+                                        <button type="button"
+                                                class="summary-feature-toggle"
+                                                th:classappend="${feature.visible} ? ' is-on' : ' is-off'"
+                                                th:attr="data-feature-key=${feature.key}, aria-pressed=${feature.visible}">
+                                            <i th:class="${'fa-solid ' + feature.icon}" aria-hidden="true"></i>
+                                            <span th:text="${feature.label}">Air conditioning</span>
+                                            <em th:text="${feature.visible} ? 'Shown' : 'Hidden'">Shown</em>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </section>
+                        </div>
+                    </article>
+
                     <article class="panel summary-block" id="placement">
                         <div class="summary-block-head">
                             <div>
@@ -377,6 +406,6 @@
 <div th:replace="shared/document-viewer :: documentViewer"></div>
 <script th:src="@{/js/shared/app.js(v=20261003s)}"></script>
 <script th:src="@{/js/shared/document-viewer.js(v=20260826d)}"></script>
-<script th:src="@{/js/vehicle/summary.js(v=20261126e)}"></script>
+<script th:src="@{/js/vehicle/summary.js(v=20261212d)}"></script>
 </body>
 </html>

@@ -67,7 +67,20 @@ public class DatabaseSchemaUpdater implements CommandLineRunner {
         createAppSettingsTable();
         createVehicleShareLinksTable();
         createVehicleExtraCostsTable();
+        addVehicleHiddenShareFeaturesColumn();
         keepCommonVehicleDetailsOnVehicle();
+    }
+
+    private void addVehicleHiddenShareFeaturesColumn() {
+        if (hasTableColumn("vehicles", "hidden_share_features")) {
+            return;
+        }
+        try {
+            jdbcTemplate.execute("ALTER TABLE vehicles ADD COLUMN hidden_share_features TEXT NULL");
+            log.info("Added vehicles.hidden_share_features");
+        } catch (Exception ex) {
+            log.warn("Could not add vehicles.hidden_share_features: {}", ex.getMessage());
+        }
     }
 
     private void addClearanceInvoiceOtherColumn() {

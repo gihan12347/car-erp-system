@@ -522,7 +522,7 @@ public class StandardReportService {
             }
             DataRow row = new DataRow();
             row.cells.add(stockVehicle(vehicle, chassis));
-            row.cells.add(text(engineCapacity(customs)));
+            row.cells.add(text(engineCapacity(vehicle)));
             row.cells.add(text(cid == null ? "—" : ReportService.formatMoney(cid)));
             row.cells.add(text(sur == null ? "—" : ReportService.formatMoney(sur)));
             row.cells.add(text(xid == null ? "—" : ReportService.formatMoney(xid)));
@@ -545,7 +545,7 @@ public class StandardReportService {
                 query, kpis, columns, rows,
                 "CID, SUR, XID, VAT, and VEL come from the assessment notice. "
                         + "Total tax is the assessment total. "
-                        + "Engine capacity is the customs capacity, or the JEVIC capacity when that is the one on file. "
+                        + "Engine capacity is the same value shown on the vehicle summary. "
                         + "The period uses the stock date: the listing date, or the yard arrival date when the unit is not listed."
         );
     }
@@ -1373,7 +1373,7 @@ public class StandardReportService {
         if (parsed == null) {
             return null;
         }
-        return currency + " " + new DecimalFormat("#,##0.##").format(parsed);
+        return currency + " " + new DecimalFormat("#,##0.00").format(parsed);
     }
 
     private static String rateAmount(String raw) {
@@ -1592,17 +1592,12 @@ public class StandardReportService {
         );
     }
 
-    private static String engineCapacity(CustomsDocument customs) {
-        if (customs == null) {
+    private static String engineCapacity(Vehicle vehicle) {
+        if (vehicle == null) {
             return "—";
         }
-        if (filled(customs.getEngineCapacityCc())) {
-            return customs.getEngineCapacityCc().trim();
-        }
-        if (filled(customs.getJevicEngineCapacity())) {
-            return customs.getJevicEngineCapacity().trim();
-        }
-        return "—";
+        String capacity = vehicle.getEngineCc();
+        return filled(capacity) ? capacity : "—";
     }
 
     private static String intakeLabel(VehicleIntake intake) {

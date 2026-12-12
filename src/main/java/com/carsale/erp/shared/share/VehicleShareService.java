@@ -3,8 +3,12 @@ package com.carsale.erp.shared.share;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 import javax.servlet.http.HttpServletRequest;
@@ -133,7 +137,7 @@ public class VehicleShareService {
                 registrationNo,
                 listing == null ? null : text(listing.getSaleCondition()),
                 specLines,
-                features(equipment),
+                features(equipment, hiddenFeatureKeys(vehicle)),
                 photos(token, vehicle.getChassisNo()),
                 locationName(location, listing),
                 location == null ? null : text(location.getLocation()),
@@ -224,20 +228,140 @@ public class VehicleShareService {
         return specs;
     }
 
-    private List<PublicVehicleView.Feature> features(EquipmentInspection equipment) {
+    @Transactional(readOnly = true)
+    public List<ShareFeatureOption> featureOptions(String chassisNo) {
+        List<ShareFeatureOption> options = new ArrayList<ShareFeatureOption>();
+        if (blank(chassisNo)) {
+            return options;
+        }
+        Vehicle vehicle = vehicleRepository.findById(chassisNo.trim()).orElse(null);
+        if (vehicle == null) {
+            return options;
+        }
+        EquipmentInspection equipment = equipmentInspectionRepository.findById(vehicle.getChassisNo()).orElse(null);
+        if (equipment == null) {
+            return options;
+        }
+        Set<String> hidden = hiddenFeatureKeys(vehicle);
+        BeanWrapper values = new BeanWrapperImpl(equipment);
+        for (FieldDef field : EquipmentInspectionFields.all()) {
+            Object raw = values.getPropertyValue(field.getKey());
+            String feature = featureLabel(field.getLabel(), raw == null ? null : String.valueOf(raw));
+            if (feature == null) {
+                continue;
+            }
+            options.add(new ShareFeatureOption(
+                    field.getKey(),
+                    feature,
+                    featureIcon(field.getKey()),
+                    featureGroup(field),
+                    !hidden.contains(field.getKey())
+            ));
+        }
+        return options;
+    }
+
+    @Transactional
+    public void saveHiddenFeatures(String chassisNo, Collection<String> visibleKeys) {
+        if (blank(chassisNo)) {
+            throw new IllegalArgumentException("Vehicle not found.");
+        }
+        Vehicle vehicle = vehicleRepository.findById(chassisNo.trim()).orElse(null);
+        if (vehicle == null) {
+            throw new IllegalArgumentException("Vehicle not found.");
+        }
+        EquipmentInspection equipment = equipmentInspectionRepository.findById(vehicle.getChassisNo()).orElse(null);
+        Set<String> present = new LinkedHashSet<String>();
+        if (equipment != null) {
+            BeanWrapper values = new BeanWrapperImpl(equipment);
+            for (FieldDef field : EquipmentInspectionFields.all()) {
+                Object raw = values.getPropertyValue(field.getKey());
+                if (featureLabel(field.getLabel(), raw == null ? null : String.valueOf(raw)) != null) {
+                    present.add(field.getKey());
+                }
+            }
+        }
+        Set<String> visible = new LinkedHashSet<String>();
+        if (visibleKeys != null) {
+            for (String key : visibleKeys) {
+                if (!blank(key) && present.contains(key.trim())) {
+                    visible.add(key.trim());
+                }
+            }
+        }
+        Set<String> hidden = new LinkedHashSet<String>(present);
+        hidden.removeAll(visible);
+        vehicle.setHiddenShareFeatures(hidden.isEmpty() ? null : String.join(",", hidden));
+        vehicleRepository.save(vehicle);
+    }
+
+    private List<PublicVehicleView.Feature> features(EquipmentInspection equipment, Set<String> hidden) {
         List<PublicVehicleView.Feature> features = new ArrayList<PublicVehicleView.Feature>();
         if (equipment == null) {
             return features;
         }
         BeanWrapper values = new BeanWrapperImpl(equipment);
         for (FieldDef field : EquipmentInspectionFields.all()) {
+            if (hidden.contains(field.getKey())) {
+                continue;
+            }
             Object raw = values.getPropertyValue(field.getKey());
             String feature = featureLabel(field.getLabel(), raw == null ? null : String.valueOf(raw));
             if (feature != null) {
-                features.add(new PublicVehicleView.Feature(feature, featureIcon(field.getKey()), featureGroup(field)));
+                features.add(new PublicVehicleView.Feature(
+                        field.getKey(), feature, featureIcon(field.getKey()), featureGroup(field)));
             }
         }
         return features;
+    }
+
+    static Set<String> hiddenFeatureKeys(Vehicle vehicle) {
+        if (vehicle == null || blank(vehicle.getHiddenShareFeatures())) {
+            return Collections.emptySet();
+        }
+        Set<String> keys = new LinkedHashSet<String>();
+        for (String part : vehicle.getHiddenShareFeatures().split(",")) {
+            if (!blank(part)) {
+                keys.add(part.trim());
+            }
+        }
+        return keys;
+    }
+
+    public static final class ShareFeatureOption {
+        private final String key;
+        private final String label;
+        private final String icon;
+        private final String group;
+        private final boolean visible;
+
+        public ShareFeatureOption(String key, String label, String icon, String group, boolean visible) {
+            this.key = key;
+            this.label = label;
+            this.icon = icon;
+            this.group = group;
+            this.visible = visible;
+        }
+
+        public String getKey() {
+            return key;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public String getIcon() {
+            return icon;
+        }
+
+        public String getGroup() {
+            return group;
+        }
+
+        public boolean isVisible() {
+            return visible;
+        }
     }
 
     private static String featureGroup(FieldDef field) {
@@ -293,7 +417,7 @@ public class VehicleShareService {
         return "fa-check";
     }
 
-    static String featureLabel(String label, String raw) {
+    public static String featureLabel(String label, String raw) {
         String choice = EquipmentInspectionFields.canonicalChoice(raw);
         if ("YES".equals(choice) || "OK".equals(choice)) {
             return label;

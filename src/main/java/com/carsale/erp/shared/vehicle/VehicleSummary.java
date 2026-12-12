@@ -24,6 +24,7 @@ public class VehicleSummary {
     private final List<PhotoCard> photos;
     private final List<DocumentCard> documents;
     private final List<PriceGroup> priceGroups;
+    private final List<ShareFeatureGroup> shareFeatureGroups;
     private final List<String> notes;
     private final PlaceCard yard;
     private final PlaceCard sale;
@@ -46,6 +47,7 @@ public class VehicleSummary {
             List<PhotoCard> photos,
             List<DocumentCard> documents,
             List<PriceGroup> priceGroups,
+            List<ShareFeatureGroup> shareFeatureGroups,
             List<String> notes,
             PlaceCard yard,
             PlaceCard sale
@@ -67,6 +69,9 @@ public class VehicleSummary {
         this.photos = photos;
         this.documents = documents;
         this.priceGroups = priceGroups;
+        this.shareFeatureGroups = shareFeatureGroups == null
+                ? Collections.<ShareFeatureGroup>emptyList()
+                : shareFeatureGroups;
         this.notes = notes;
         this.yard = yard;
         this.sale = sale;
@@ -142,6 +147,14 @@ public class VehicleSummary {
 
     public List<PriceGroup> getPriceGroups() {
         return priceGroups;
+    }
+
+    public List<ShareFeatureGroup> getShareFeatureGroups() {
+        return shareFeatureGroups;
+    }
+
+    public boolean isShareFeaturesEmpty() {
+        return shareFeatureGroups.isEmpty();
     }
 
     public List<String> getNotes() {
@@ -283,6 +296,54 @@ public class VehicleSummary {
 
         public String getIcon() {
             return icon;
+        }
+    }
+
+    public static final class ShareFeatureGroup {
+        private final String title;
+        private final List<ShareFeature> features;
+
+        public ShareFeatureGroup(String title, List<ShareFeature> features) {
+            this.title = title;
+            this.features = features == null ? Collections.<ShareFeature>emptyList() : features;
+        }
+
+        public String getTitle() {
+            return title;
+        }
+
+        public List<ShareFeature> getFeatures() {
+            return features;
+        }
+    }
+
+    public static final class ShareFeature {
+        private final String key;
+        private final String label;
+        private final String icon;
+        private final boolean visible;
+
+        public ShareFeature(String key, String label, String icon, boolean visible) {
+            this.key = key;
+            this.label = label;
+            this.icon = icon;
+            this.visible = visible;
+        }
+
+        public String getKey() {
+            return key;
+        }
+
+        public String getLabel() {
+            return label;
+        }
+
+        public String getIcon() {
+            return icon;
+        }
+
+        public boolean isVisible() {
+            return visible;
         }
     }
 

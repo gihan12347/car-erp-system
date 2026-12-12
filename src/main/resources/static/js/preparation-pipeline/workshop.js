@@ -8,6 +8,45 @@
         return list.querySelectorAll(".workshop-job-card");
     }
 
+    function formatMoney(raw) {
+        var cleaned = String(raw || "").replace(/,/g, "").replace(/[^\d.]/g, "");
+        if (!cleaned) {
+            return "";
+        }
+        var dot = cleaned.indexOf(".");
+        var whole = dot === -1 ? cleaned : cleaned.slice(0, dot);
+        var fraction = dot === -1 ? "00" : cleaned.slice(dot + 1).replace(/\./g, "").slice(0, 2);
+        whole = whole.replace(/^0+(?=\d)/, "") || "0";
+        while (fraction.length < 2) {
+            fraction += "0";
+        }
+        return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + fraction;
+    }
+
+    function moneyFields(root) {
+        return (root || list).querySelectorAll('input[name$=".actualCost"]');
+    }
+
+    function formatMoneyField(field) {
+        if (!field || !field.value || !String(field.value).trim()) {
+            return;
+        }
+        field.value = formatMoney(field.value);
+    }
+
+    function bindMoneyFields(root) {
+        Array.prototype.forEach.call(moneyFields(root), function (field) {
+            if (field.getAttribute("data-money-bound") === "1") {
+                return;
+            }
+            field.setAttribute("data-money-bound", "1");
+            formatMoneyField(field);
+            field.addEventListener("blur", function () {
+                formatMoneyField(field);
+            });
+        });
+    }
+
     function reindex() {
         Array.prototype.forEach.call(cards(), function (card, index) {
             card.setAttribute("data-index", String(index));
@@ -27,6 +66,7 @@
                 }
             });
         });
+        bindMoneyFields(list);
     }
 
     list.addEventListener("click", function (event) {

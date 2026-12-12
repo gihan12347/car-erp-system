@@ -7,8 +7,14 @@ import java.nio.charset.StandardCharsets;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+
+import org.springframework.beans.BeanWrapper;
+import org.springframework.beans.BeanWrapperImpl;
 
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.UriUtils;
@@ -42,8 +48,11 @@ import com.carsale.erp.preparationpipeline.service.RegistrationCertificateServic
 import com.carsale.erp.preparationpipeline.service.WorkshopService;
 import com.carsale.erp.preparationpipeline.service.YardBayService;
 import com.carsale.erp.preparationpipeline.service.YardService;
-import com.carsale.erp.report.ReportService;
+import com.carsale.erp.importpipeline.model.EquipmentInspection;
+import com.carsale.erp.importpipeline.util.EquipmentInspectionFields;
+import com.carsale.erp.importpipeline.util.EquipmentInspectionFields.FieldDef;
 import com.carsale.erp.readypipeline.model.SaleListing;
+import com.carsale.erp.shared.share.VehicleShareService;
 import com.carsale.erp.readypipeline.model.SaleLocation;
 import com.carsale.erp.readypipeline.service.SaleListingService;
 import com.carsale.erp.readypipeline.service.SaleLocationService;
@@ -56,6 +65,8 @@ import com.carsale.erp.shared.vehicle.VehicleSummary.PhotoCard;
 import com.carsale.erp.shared.vehicle.VehicleSummary.PlaceCard;
 import com.carsale.erp.shared.vehicle.VehicleSummary.PriceBuilder;
 import com.carsale.erp.shared.vehicle.VehicleSummary.PriceGroup;
+import com.carsale.erp.shared.vehicle.VehicleSummary.ShareFeature;
+import com.carsale.erp.shared.vehicle.VehicleSummary.ShareFeatureGroup;
 import com.carsale.erp.shared.vehicle.VehicleSummary.SpecLine;
 
 @Service
@@ -135,10 +146,119 @@ public class VehicleSummaryService {
                 photos,
                 documents,
                 priceGroups,
+                shareFeatureGroups(vehicle),
                 notesFor(vehicle, listing),
                 yardPlace(chassis, listing),
                 salePlace(chassis, listing)
         );
+    }
+
+    private List<ShareFeatureGroup> shareFeatureGroups(Vehicle vehicle) {
+        List<ShareFeatureGroup> groups = new ArrayList<ShareFeatureGroup>();
+        if (vehicle == null || vehicle.getChassisNo() == null) {
+            return groups;
+        }
+        try {
+            EquipmentInspection equipment = equipmentInspectionService.findByChassisNo(vehicle.getChassisNo());
+            if (equipment == null) {
+                return groups;
+            }
+            Set<String> hidden = hiddenShareFeatureKeys(vehicle);
+            BeanWrapper values = new BeanWrapperImpl(equipment);
+            List<ShareFeature> comfort = new ArrayList<ShareFeature>();
+            List<ShareFeature> exterior = new ArrayList<ShareFeature>();
+            List<ShareFeature> safety = new ArrayList<ShareFeature>();
+            for (FieldDef field : EquipmentInspectionFields.all()) {
+                Object raw = values.getPropertyValue(field.getKey());
+                String label = VehicleShareService.featureLabel(
+                        field.getLabel(), raw == null ? null : String.valueOf(raw));
+                if (label == null) {
+                    continue;
+                }
+                ShareFeature feature = new ShareFeature(
+                        field.getKey(),
+                        label,
+                        shareFeatureIcon(field.getKey()),
+                        !hidden.contains(field.getKey())
+                );
+                if (EquipmentInspectionFields.safety().contains(field)) {
+                    safety.add(feature);
+                } else if (EquipmentInspectionFields.exterior().contains(field)) {
+                    exterior.add(feature);
+                } else {
+                    comfort.add(feature);
+                }
+            }
+            if (!comfort.isEmpty()) {
+                groups.add(new ShareFeatureGroup("Comfort", comfort));
+            }
+            if (!exterior.isEmpty()) {
+                groups.add(new ShareFeatureGroup("Exterior", exterior));
+            }
+            if (!safety.isEmpty()) {
+                groups.add(new ShareFeatureGroup("Safety", safety));
+            }
+        } catch (RuntimeException ex) {
+            return Collections.emptyList();
+        }
+        return groups;
+    }
+
+    private static Set<String> hiddenShareFeatureKeys(Vehicle vehicle) {
+        String raw = vehicle.getHiddenShareFeatures();
+        if (raw == null || raw.trim().isEmpty()) {
+            return Collections.emptySet();
+        }
+        Set<String> keys = new LinkedHashSet<String>();
+        for (String part : raw.split(",")) {
+            if (part != null && !part.trim().isEmpty()) {
+                keys.add(part.trim());
+            }
+        }
+        return keys;
+    }
+
+    private static String shareFeatureIcon(String key) {
+        if ("airConditioning".equals(key) || "airPureFilter".equals(key)) {
+            return "fa-snowflake";
+        }
+        if ("powerSteering".equals(key) || "multifunctionSteeringWheel".equals(key)) {
+            return "fa-dharmachakra";
+        }
+        if ("powerWindows".equals(key) || "sideSlidingWindows".equals(key)) {
+            return "fa-window-maximize";
+        }
+        if ("absBrakingSystem".equals(key)) {
+            return "fa-car-burst";
+        }
+        if ("driversAirbag".equals(key) || "passengerAirbag".equals(key)) {
+            return "fa-shield-halved";
+        }
+        if ("alloyWheels".equals(key) || "wheelCoverHubCaps".equals(key)) {
+            return "fa-circle-dot";
+        }
+        if ("navigation".equals(key)) {
+            return "fa-location-dot";
+        }
+        if ("camera".equals(key)) {
+            return "fa-camera";
+        }
+        if ("parkingSensor".equals(key)) {
+            return "fa-satellite-dish";
+        }
+        if ("sunroof".equals(key) || "moonRoof".equals(key)) {
+            return "fa-sun";
+        }
+        if ("leatherSeats".equals(key) || "seatPower".equals(key) || "revolvingSeat".equals(key)) {
+            return "fa-chair";
+        }
+        if ("fogLights".equals(key) || "highMountStopLight".equals(key)) {
+            return "fa-lightbulb";
+        }
+        if ("usbLink".equals(key) || "tv".equals(key) || "cd".equals(key) || "radioCassette".equals(key)) {
+            return "fa-music";
+        }
+        return "fa-check";
     }
 
     private PlaceCard yardPlace(String chassis, SaleListing listing) {
@@ -616,12 +736,11 @@ public class VehicleSummaryService {
             } else if (date != null) {
                 label = date;
             }
-            BigDecimal amount = ReportService.parseMoney(cost.getAmount());
-            extras.add(label, amount == null ? text(cost.getAmount()) : ReportService.formatMoney(amount));
+            extras.add(label, formatAmount(cost.getAmount()));
         }
         BigDecimal total = VehicleExtraCostService.total(costs);
         if (total != null) {
-            extras.addTotal("Extra costs total", ReportService.formatMoney(total));
+            extras.addTotal("Extra costs total", formatAmount(total.toPlainString()));
         }
     }
 
@@ -634,9 +753,8 @@ public class VehicleSummaryService {
             if (line == null || line.isEmpty()) {
                 continue;
             }
-            String estimated = text(line.getEstimatedCost());
             String actual = text(line.getActualCost());
-            if (estimated == null && actual == null) {
+            if (actual == null) {
                 continue;
             }
             index++;
@@ -644,31 +762,12 @@ public class VehicleSummaryService {
             if (name == null) {
                 name = "Repair " + index;
             }
-            repairs.add(name + " · estimated", money(estimated));
-            repairs.add(name + " · actual", money(actual));
+            repairs.add(name, formatAmount(actual));
         }
-        String total = repairHighlight(workshop);
+        BigDecimal total = VehicleTotalCost.repairOf(workshop);
         if (total != null) {
-            repairs.addTotal("Repair cost", total);
+            repairs.addTotal("Repair cost", formatAmount(total.toPlainString()));
         }
-    }
-
-    private static String repairHighlight(WorkshopJob workshop) {
-        BigDecimal total = repairTotal(workshop);
-        return total == null ? null : ReportService.formatMoney(total);
-    }
-
-    private static BigDecimal repairTotal(WorkshopJob workshop) {
-        return VehicleTotalCost.repairOf(workshop);
-    }
-
-    private static String money(String raw) {
-        String value = text(raw);
-        if (value == null) {
-            return null;
-        }
-        BigDecimal parsed = ReportService.parseMoney(value);
-        return parsed == null ? value : ReportService.formatMoney(parsed);
     }
 
     private static void addGroup(List<PriceGroup> groups, PriceGroup group) {
@@ -765,7 +864,7 @@ public class VehicleSummaryService {
                 VehicleTotalCost.of(clearance, workshop).getTotal(),
                 VehicleExtraCostService.total(extraCosts)
         );
-        return total == null ? null : ReportService.formatMoney(total);
+        return total == null ? null : formatAmount(total.toPlainString());
     }
 
     private static String askingHighlight(SaleListing listing) {
@@ -774,9 +873,10 @@ public class VehicleSummaryService {
         }
         String asking = text(listing.getAskingPrice());
         if (asking != null) {
-            return asking;
+            return formatAmount(asking);
         }
-        return text(listing.getAdvertisedPrice());
+        String advertised = text(listing.getAdvertisedPrice());
+        return advertised == null ? null : formatAmount(advertised);
     }
 
     private static String actualHighlight(SaleListing listing) {
@@ -785,9 +885,10 @@ public class VehicleSummaryService {
         }
         String actual = text(listing.getActualPrice());
         if (actual != null) {
-            return actual;
+            return formatAmount(actual);
         }
-        return text(listing.getAskingPrice());
+        String asking = text(listing.getAskingPrice());
+        return asking == null ? null : formatAmount(asking);
     }
 
     private static boolean pricesEditable(SaleListing listing) {

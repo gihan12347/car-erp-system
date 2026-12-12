@@ -159,6 +159,10 @@ public class Vehicle {
     @Column(name = "selected_pipelines", length = 40)
     private String selectedPipelines;
 
+    /** Comma-separated equipment field keys hidden on the public share page. */
+    @Column(name = "hidden_share_features", columnDefinition = "TEXT")
+    private String hiddenShareFeatures;
+
     public String getTransmissionLabel() {
         return VehicleFieldNormalizer.displayTransmission(transmission);
     }

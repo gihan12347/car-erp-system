@@ -267,16 +267,12 @@
             }
             var dot = cleaned.indexOf(".");
             var whole = dot === -1 ? cleaned : cleaned.slice(0, dot);
-            var fraction = dot === -1 ? null : cleaned.slice(dot + 1).replace(/\./g, "").slice(0, 2);
-            whole = whole.replace(/^0+(?=\d)/, "");
-            if (!whole) {
-                whole = fraction === null ? "" : "0";
+            var fraction = dot === -1 ? "00" : cleaned.slice(dot + 1).replace(/\./g, "").slice(0, 2);
+            whole = whole.replace(/^0+(?=\d)/, "") || "0";
+            while (fraction.length < 2) {
+                fraction += "0";
             }
-            var grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-            if (fraction === null) {
-                return grouped;
-            }
-            return grouped + "." + fraction;
+            return whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + fraction;
         }
 
         function caretAfterDigits(formatted, count) {
@@ -368,22 +364,7 @@
         var extraForm = document.getElementById("extraCostForm");
 
         function formatExtraCost(raw) {
-            var cleaned = String(raw || "").replace(/,/g, "").replace(/[^\d.]/g, "");
-            if (!cleaned) {
-                return "";
-            }
-            var dot = cleaned.indexOf(".");
-            var whole = dot === -1 ? cleaned : cleaned.slice(0, dot);
-            var fraction = dot === -1 ? null : cleaned.slice(dot + 1).replace(/\./g, "").slice(0, 2);
-            whole = whole.replace(/^0+(?=\d)/, "");
-            if (!whole) {
-                whole = fraction === null ? "" : "0";
-            }
-            var grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-            if (fraction === null) {
-                return grouped;
-            }
-            return grouped + "." + fraction;
+            return formatSummaryPrice(raw);
         }
 
         function closeExtraCost() {
@@ -459,5 +440,124 @@
                 }
             });
         }
+    }
+
+    var shareFeaturesPanel = document.getElementById("shareFeaturesPanel");
+    var shareFeaturesRoot = document.getElementById("share-features");
+    if (shareFeaturesPanel && shareFeaturesRoot) {
+        var shareFeaturesNote = document.getElementById("shareFeaturesNote");
+        var shareFeaturesUrl = shareFeaturesRoot.getAttribute("data-share-features-url");
+        var shareFeaturesTimer = null;
+        var shareFeaturesSaving = false;
+        var csrfMeta = document.querySelector('meta[name="_csrf"]');
+        var csrfHeaderMeta = document.querySelector('meta[name="_csrf_header"]');
+        var csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+        var csrfHeader = csrfHeaderMeta ? csrfHeaderMeta.getAttribute("content") : "X-CSRF-TOKEN";
+
+        function setShareFeaturesNote(message, ok) {
+            if (!shareFeaturesNote) {
+                return;
+            }
+            shareFeaturesNote.hidden = !message;
+            shareFeaturesNote.textContent = message || "";
+            shareFeaturesNote.classList.toggle("is-ok", !!ok);
+            shareFeaturesNote.classList.toggle("is-error", !ok && !!message);
+        }
+
+        function syncFeatureToggle(button) {
+            var on = button.getAttribute("aria-pressed") === "true";
+            var mark = button.querySelector("em");
+            button.classList.toggle("is-on", on);
+            button.classList.toggle("is-off", !on);
+            if (mark) {
+                mark.textContent = on ? "Shown" : "Hidden";
+            }
+        }
+
+        function visibleFeatureKeys() {
+            var keys = [];
+            Array.prototype.forEach.call(
+                shareFeaturesPanel.querySelectorAll(".summary-feature-toggle[aria-pressed='true']"),
+                function (button) {
+                    var key = button.getAttribute("data-feature-key");
+                    if (key) {
+                        keys.push(key);
+                    }
+                }
+            );
+            return keys;
+        }
+
+        function saveShareFeatures() {
+            if (shareFeaturesSaving || !shareFeaturesUrl) {
+                return;
+            }
+            shareFeaturesSaving = true;
+            setShareFeaturesNote("Saving…", true);
+            var body = new URLSearchParams();
+            var keys = visibleFeatureKeys();
+            for (var i = 0; i < keys.length; i++) {
+                body.append("feature", keys[i]);
+            }
+            if (csrfToken) {
+                body.append("_csrf", csrfToken);
+            }
+            var headers = {
+                Accept: "application/json",
+                "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+            };
+            if (csrfToken) {
+                headers[csrfHeader] = csrfToken;
+            }
+            fetch(shareFeaturesUrl, {
+                method: "POST",
+                body: body.toString(),
+                headers: headers,
+                credentials: "same-origin",
+                redirect: "manual"
+            }).then(function (response) {
+                if (response.status >= 200 && response.status < 300) {
+                    return response.json().then(function (payload) {
+                        if (payload && payload.error) {
+                            throw new Error(payload.error);
+                        }
+                        setShareFeaturesNote("Saved. Share page updated.", true);
+                    }, function () {
+                        setShareFeaturesNote("Saved. Share page updated.", true);
+                    });
+                }
+                if (response.status === 0 || response.type === "opaqueredirect") {
+                    setShareFeaturesNote("Saved. Share page updated.", true);
+                    return;
+                }
+                return response.json().then(function (payload) {
+                    throw new Error((payload && payload.error) || "Save failed");
+                }, function () {
+                    throw new Error("Save failed");
+                });
+            }).catch(function (error) {
+                setShareFeaturesNote((error && error.message) || "Could not save. Try again.", false);
+            }).then(function () {
+                shareFeaturesSaving = false;
+            });
+        }
+
+        Array.prototype.forEach.call(
+            shareFeaturesPanel.querySelectorAll(".summary-feature-toggle"),
+            function (button) {
+                syncFeatureToggle(button);
+                button.addEventListener("click", function (event) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    var on = button.getAttribute("aria-pressed") !== "true";
+                    button.setAttribute("aria-pressed", on ? "true" : "false");
+                    syncFeatureToggle(button);
+                    if (shareFeaturesTimer) {
+                        window.clearTimeout(shareFeaturesTimer);
+                    }
+                    shareFeaturesTimer = window.setTimeout(saveShareFeatures, 200);
+                });
+            }
+        );
     }
 })();
